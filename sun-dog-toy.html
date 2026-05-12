@@ -1,0 +1,3380 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+<meta charset="UTF-8">
+<title>Sun Dog Toy</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#070707;
+  --panel:#090909;
+  --panel2:#0c0c0c;
+  --border:#111111;
+  --border2:#181818;
+  --accent:#2a2a2a;
+  --muted:#1e1e1e;
+  --muted2:#141414;
+  --gold:#252525;
+  --gold-dim:rgba(255,255,255,.03);
+  --gold-glow:rgba(255,255,255,.02);
+  --red:#b84848;
+  --label:#282828;
+  --val:#2e2e2e;
+}
+/* ── DAY MODE ─────────────────────────────────────── */
+:root.light{
+  --bg:#f0f0f0;
+  --panel:#e8e8e8;
+  --panel2:#e0e0e0;
+  --border:#c8c8c8;
+  --border2:#b0b0b0;
+  --accent:#1a1a1a;
+  --muted:#787878;
+  --muted2:#a0a0a0;
+  --gold:#2a2a2a;
+  --gold-dim:rgba(0,0,0,.08);
+  --gold-glow:rgba(0,0,0,.04);
+  --label:#505050;
+  --val:#2a2a2a;
+}
+/* ── NITE MODE overrides — darker active states ──── */
+:root:not(.light) .sec-hd.on{
+  border-color:#1e1e1e;
+  background:#0f0f0f;
+}
+:root:not(.light) .sec-hd.on .sec-hd-click{color:#303030}
+:root:not(.light) .tog input:checked+.ts{background:#0c0c0c}
+:root:not(.light) .tog input:checked+.ts::after{background:#222222}
+/* Slider thumbs — smaller, white */
+:root:not(.light) input[type=range]::-webkit-slider-thumb{
+  width:6px;height:6px;background:#e8e8e8;
+}
+:root:not(.light) input[type=range]:hover::-webkit-slider-thumb{background:#ffffff}
+:root:not(.light) input[type=range]::-moz-range-thumb{
+  width:6px;height:6px;background:#e8e8e8;
+}
+:root:not(.light) input[type=range]:hover::-moz-range-thumb{background:#ffffff}
+/* XY handle — smaller, white */
+:root:not(.light) .xy-handle{width:6px;height:6px;background:#e8e8e8}
+/* theme + zoom toggle buttons */
+#theme-btn, #rand-btn, #reset-btn, #help-btn, #expand-btn{
+  padding:4px 9px;font-family:'Space Mono',monospace;font-size:7.5px;
+  letter-spacing:.1em;text-transform:uppercase;
+  border:1px solid var(--border2);border-radius:3px;
+  background:transparent;color:var(--muted);cursor:pointer;transition:.14s;
+  flex-shrink:0;
+}
+#theme-btn:hover, #rand-btn:hover, #reset-btn:hover, #help-btn:hover, #expand-btn:hover{border-color:var(--label);color:var(--label)}
+#heart-btn.on{border-color:#e05070;color:#e05070;background:rgba(224,80,112,.1)}
+#rand-btn, #reset-btn, #help-btn, #expand-btn, #theme-btn{ width:28px; height:24px; padding:0; text-align:center; letter-spacing:0; font-size:11px; line-height:1; display:flex; align-items:center; justify-content:center; }
+
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--accent);font-family:'Space Mono',monospace;display:flex;flex-direction:column}
+#app-title{
+  text-align:center;padding:9px 0 7px;
+  font-size:11px;letter-spacing:.35em;text-transform:uppercase;
+  color:var(--muted);font-family:'Space Mono',monospace;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+  /* letter-spacing adds a gap after the last char, shifting text right — compensate */
+  text-indent:1.05em;
+}
+#app-row{flex:1;display:flex;overflow:hidden}
+
+/* ── PANELS ─────────────────────────────────────────── */
+#left-panel{
+  width:260px;min-width:260px;
+  background:var(--panel);
+  border-right:1px solid var(--border);
+  overflow-y:auto;display:flex;flex-direction:column;
+}
+#right-panel{
+  width:252px;min-width:252px;
+  background:var(--panel);
+  border-left:1px solid var(--border);
+  overflow-y:auto;display:flex;flex-direction:column;
+}
+#left-panel::-webkit-scrollbar,#right-panel::-webkit-scrollbar{width:0;height:0}
+#left-panel,#right-panel{scrollbar-width:none;-ms-overflow-style:none}
+
+/* ── PANEL HEADERS ──────────────────────────────────── */
+.ph{
+  padding:16px 16px 13px;
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:20;
+}
+#left-panel .ph{background:var(--panel)}
+#right-panel .ph{background:var(--panel)}
+.ph-title{font-size:11px;letter-spacing:.2em;color:var(--gold);text-transform:uppercase;margin-bottom:3px;font-weight:700}
+.ph-sub{font-size:9px;color:var(--muted);letter-spacing:.08em}
+
+/* ── SECTIONS ───────────────────────────────────────── */
+.sec{border-bottom:1px solid var(--border);padding:13px 16px}
+#left-panel .sec{padding:12px 16px 3px}
+
+/* Right panel section labels */
+.sl{
+  font-size:7px;letter-spacing:.28em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:11px;
+  display:flex;align-items:center;gap:7px;
+}
+.sl::after{content:'';flex:1;height:1px;background:var(--border)}
+.sl svg{flex-shrink:0;opacity:.8;color:var(--gold)}
+
+/* Section header — split collapse/enable */
+.sec-hd{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  padding:0;margin-bottom:10px;
+  border:1px solid var(--border2);border-radius:4px;
+  background:transparent;
+  transition:border-color .14s,background .14s;
+  line-height:1;
+}
+.sec-hd.on{
+  border-color:var(--gold);
+  background:var(--gold-glow);
+}
+.sec-hd-click{
+  display:flex;align-items:center;gap:8px;flex:1;
+  padding:9px 8px 9px 12px;
+  font-family:'Space Mono',monospace;font-size:9px;font-weight:700;
+  letter-spacing:.18em;text-transform:uppercase;
+  color:var(--muted);cursor:pointer;
+  border-radius:3px 0 0 3px;
+  transition:color .14s;
+  user-select:none;
+}
+.sec-hd:hover .sec-hd-click{color:var(--label)}
+.sec-hd.on .sec-hd-click{color:var(--gold)}
+.sec-hd-click svg{flex-shrink:0;opacity:.5;transition:opacity .14s}
+.sec-hd.on .sec-hd-click svg{opacity:1}
+.sec-hd-click:hover svg{opacity:.75}
+
+.sec-hd .tog{margin-right:10px;flex-shrink:0}
+
+/* ── TOGGLE ROW ─────────────────────────────────────── */
+.tr{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.tl{font-size:9.5px;color:var(--accent);letter-spacing:.02em;display:flex;align-items:center;gap:6px;line-height:1.3}
+.tl svg{opacity:.45;flex-shrink:0}
+
+/* Toggle switch */
+.tog{position:relative;width:30px;height:16px;flex-shrink:0}
+.tog input{opacity:0;width:0;height:0}
+.ts{position:absolute;inset:0;background:var(--border2);border-radius:8px;cursor:pointer;transition:.18s}
+.ts::after{content:'';position:absolute;width:10px;height:10px;left:3px;top:3px;background:var(--muted);border-radius:50%;transition:.18s}
+.tog input:checked+.ts{background:var(--gold)}
+.tog input:checked+.ts::after{transform:translateX(14px);background:var(--bg)}
+
+/* ── SLIDERS ─────────────────────────────────────────── */
+.sr{margin-bottom:9px}
+.sm{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;gap:6px}
+.sn{font-size:9px;color:var(--label);letter-spacing:.02em;display:flex;align-items:center;gap:4px;flex:1;line-height:1.4}
+.sn svg{opacity:.45;flex-shrink:0}
+.sv{font-size:9px;color:var(--val);min-width:24px;width:34px;text-align:right;flex-shrink:0;font-weight:700;
+  background:transparent;border:1px solid transparent;border-radius:3px;padding:1px 3px;
+  font-family:'Space Mono',monospace;outline:none;cursor:text;
+  -moz-appearance:textfield;
+}
+.sv::-webkit-inner-spin-button,.sv::-webkit-outer-spin-button{-webkit-appearance:none}
+.sv:focus{border-color:var(--val);background:var(--gold-dim)}
+.sv:hover:not(:focus){border-color:var(--border2)}
+input[type=range]{
+  -webkit-appearance:none;width:100%;height:2px;
+  background:var(--border2);border-radius:1px;outline:none;cursor:pointer;
+  display:block;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:9px;height:9px;border-radius:50%;
+  background:var(--gold);cursor:pointer;transition:background .12s;
+}
+input[type=range]:hover::-webkit-slider-thumb{background:var(--label)}
+input[type=range]::-moz-range-thumb{
+  width:9px;height:9px;border-radius:50%;border:none;
+  background:var(--gold);cursor:pointer;transition:background .12s;
+}
+input[type=range]:hover::-moz-range-thumb{background:var(--label)}
+
+/* ── MODE BUTTONS ────────────────────────────────────── */
+.mr{display:flex;gap:4px;margin-bottom:10px}
+.mb{
+  flex:1;padding:6px 0;
+  font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.1em;
+  text-transform:uppercase;border:1px solid var(--border2);
+  background:transparent;color:var(--muted);cursor:pointer;transition:.14s;border-radius:3px;
+}
+.mb:hover{border-color:var(--label);color:var(--label)}
+.mb.act{border-color:var(--gold);color:var(--gold);background:var(--gold-dim)}
+.bgsw{
+  flex:1;height:22px;border-radius:4px;cursor:pointer;
+  border:1.5px solid rgba(128,128,128,.3);
+  flex-shrink:0;padding:0;
+  position:relative;overflow:hidden;
+}
+.bgsw .x-mark{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:22px;height:22px;pointer-events:none;display:none;flex-shrink:0;
+}
+.bgsw.act .x-mark{display:block}
+#bg-black{border-color:rgba(255,255,255,.2)}
+#bg-nearwhite{border-color:rgba(0,0,0,.15)}
+/* Shared traveling x — day swatches */
+#bg-swatches-day{position:relative}
+#day-x{
+  position:absolute;pointer-events:none;display:none;
+  width:22px;height:22px;
+  transition:left .12s,top .12s;
+}
+.inv-btn{
+  height:22px;padding:0 7px;border-radius:4px;cursor:pointer;flex-shrink:0;
+  border:1.5px solid var(--border2);background:transparent;
+  color:var(--muted);font-family:'Space Mono',monospace;font-size:7.5px;
+  letter-spacing:.08em;transition:border-color .12s,color .12s;
+}
+.inv-btn:hover{border-color:var(--label);color:var(--label)}
+
+/* ── NITE PLANET SWATCHES ────────────────────────────── */
+.nite-swatch{
+  background:none !important;
+  border:1.5px solid #222222;
+  padding:0;overflow:hidden;
+  position:relative;
+}
+.nite-swatch canvas{
+  display:block;width:100%;height:100%;
+}
+.ns-color{
+  position:absolute;inset:0;
+  opacity:0;transition:opacity .15s;
+  pointer-events:none;
+}
+#bg-swatches-nite:hover .ns-color{opacity:1}
+#bg-swatches-nite{position:relative}
+#nite-x{
+  position:absolute;pointer-events:none;display:none;
+  width:6px;height:6px;
+  transition:left .12s,top .12s;
+}
+
+.inv-btn.act{border-color:var(--gold);color:var(--gold);background:var(--gold-dim)}
+/* Inv button disabled in nite mode */
+:root:not(.light) .inv-btn{opacity:.22;cursor:not-allowed;pointer-events:none}
+
+/* ── Blend mode dropdown ─────────────────────────────── */
+.bm-sel{
+  font-family:'Space Mono',monospace;font-size:8px;
+  background:var(--panel2);color:var(--label);
+  border:1px solid var(--border2);border-radius:3px;
+  padding:2px 4px;cursor:pointer;
+  outline:none;
+  -webkit-appearance:none;appearance:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.bm-sel:hover{border-color:var(--label)}
+.bm-sel:focus{outline:none;border-color:var(--label);box-shadow:none}
+.bm-sel option{background:var(--panel2);color:var(--label)}
+
+/* ── PRESET GRID ─────────────────────────────────────── */
+.pg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-bottom:2px}
+.pb{
+  padding:6px 4px;font-family:'Space Mono',monospace;
+  font-size:7.5px;letter-spacing:.06em;text-transform:uppercase;
+  border:1px solid var(--border2);background:transparent;color:var(--muted);
+  cursor:pointer;transition:.14s;border-radius:3px;text-align:center;
+}
+.pb:hover{border-color:var(--accent);color:var(--accent)}
+.pb.active-preset{border-color:var(--gold);color:var(--gold);background:var(--gold-glow)}
+
+/* ── CHAIN DISPLAY ───────────────────────────────────── */
+.chain{display:flex;align-items:center;gap:3px;margin-bottom:10px;flex-wrap:wrap}
+.cnode{
+  padding:3px 8px;font-size:7.5px;letter-spacing:.07em;text-transform:uppercase;
+  border:1px solid var(--border2);border-radius:2px;color:var(--muted);white-space:nowrap;
+}
+.cnode.active{border-color:var(--gold);color:var(--gold);background:var(--gold-glow)}
+.carr{font-size:9px;color:var(--muted2)}
+
+/* ── ACTION AREA ─────────────────────────────────────── */
+.action-area{padding:14px 16px 6px;display:flex;gap:6px}
+#rand{
+  flex:1;padding:9px;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.14em;
+  text-transform:uppercase;background:transparent;color:var(--gold);
+  border:1px solid var(--gold);cursor:pointer;border-radius:3px;transition:.14s;
+}
+#rand:hover{background:var(--gold-dim)}
+@keyframes flashbtn{0%{opacity:1}50%{opacity:.2}100%{opacity:1}}
+#rand.spin{animation:flashbtn .32s ease}
+
+#export-size-input::-webkit-inner-spin-button,#export-size-input::-webkit-outer-spin-button{-webkit-appearance:none}
+/* ── EXPORT ──────────────────────────────────────────── */
+.export-area{padding:8px 16px 16px;display:flex;gap:5px}
+.eb{
+  flex:1;padding:9px 6px;font-family:'Space Mono',monospace;font-size:8px;
+  letter-spacing:.1em;text-transform:uppercase;border:none;cursor:pointer;
+  border-radius:3px;transition:opacity .14s;font-weight:700;
+}
+#esvg{background:var(--gold);color:var(--bg)}
+#epng{background:var(--accent);color:var(--bg)}
+.eb:hover{opacity:.78}
+#export-size-input::-webkit-inner-spin-button,#export-size-input::-webkit-outer-spin-button{-webkit-appearance:none}
+#export-size-input:focus{border-color:var(--val)!important;background:var(--gold-dim)!important}
+#export-size-input:hover:not(:focus){border-color:var(--label)!important}
+
+/* ── NOTES ───────────────────────────────────────────── */
+.note{font-size:8.5px;color:var(--muted);line-height:1.6;margin-top:4px}
+
+/* ── XY PAD ──────────────────────────────────────────── */
+.xy-pad-outer{margin-bottom:9px}
+.xy-pad-outer.open{border:1px solid var(--border2);border-radius:4px}
+.xy-pad-toggle{
+  display:flex;align-items:center;gap:6px;width:100%;
+  background:transparent;border:1px solid var(--border2);border-radius:4px;
+  cursor:pointer;padding:3px 6px 3px 4px;transition:border-color .14s;
+  font-family:'Space Mono',monospace;font-size:7px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted2);
+}
+.xy-pad-outer.open .xy-pad-toggle{border:none;border-radius:4px 4px 0 0}
+.xy-pad-toggle:hover{border-color:var(--label);color:var(--label)}
+.xy-pad-outer.open .xy-pad-toggle:hover{border:none}
+.xy-pad-toggle.open{border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-color:transparent}
+.xy-pad-mini{flex-shrink:0;display:block}
+.xy-pad-toggle-lbl{flex:1;text-align:left}
+.xy-pad-toggle-chevron{font-size:8px;transition:transform .18s;line-height:1}
+.xy-pad-toggle.open .xy-pad-toggle-chevron{transform:rotate(180deg)}
+.xy-pad-wrap{position:relative;width:100%;padding-bottom:56%;
+  background:var(--panel2);border:1px solid var(--border2);border-radius:0 0 4px 4px;
+  overflow:hidden;cursor:crosshair;touch-action:none;user-select:none;
+  display:none}
+.xy-pad-wrap.open{display:block}
+.xy-pad-outer.open .xy-pad-wrap{border:none;border-radius:0 0 3px 3px}
+.xy-pad-wrap:hover{border-color:var(--border2)}
+.xy-crosshair-h,.xy-crosshair-v{position:absolute;background:var(--muted2);pointer-events:none}
+.xy-crosshair-h{height:1px;left:0;right:0;top:50%;transform:translateY(-50%)}
+.xy-crosshair-v{width:1px;top:0;bottom:0;left:50%;transform:translateX(-50%)}
+.xy-handle{position:absolute;width:9px;height:9px;border-radius:50%;
+  background:var(--gold);pointer-events:none;
+  transform:translate(-50%,-50%)}
+.xy-axis-lbl{position:absolute;font-family:'Space Mono',monospace;font-size:7px;
+  letter-spacing:.08em;color:var(--muted2);pointer-events:none}
+.xy-val-row{display:flex;justify-content:space-between;margin-bottom:9px;gap:6px}
+.xy-val-item{display:flex;align-items:baseline;gap:4px;font-size:8.5px}
+.xy-val-name{color:var(--label);letter-spacing:.02em}
+.xy-val-num{color:var(--val);font-weight:700}
+
+
+
+
+/* ── REROLL ──────────────────────────────────────────── */
+.reroll-btn{
+  margin-top:7px;padding:5px 10px;
+  font-family:'Space Mono',monospace;font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;
+  background:transparent;color:var(--muted);border:1px solid var(--border2);
+  cursor:pointer;border-radius:3px;transition:.14s;width:100%;
+}
+.reroll-btn:hover{color:var(--accent);border-color:var(--label)}
+/* ── PER-SLIDER RESET ────────────────────────────────── */
+.sr-reset{
+  font-family:'Space Mono',monospace;font-size:6.5px;letter-spacing:.12em;
+  text-transform:uppercase;font-variant-numeric:tabular-nums;
+  color:transparent;background:transparent;border:none;cursor:pointer;
+  padding:0 2px;line-height:1;flex-shrink:0;transition:color .18s;
+  white-space:nowrap;
+}
+.sr-reset.dirty{color:var(--muted2)}
+.sr-reset.dirty:hover{color:var(--label)}
+
+/* ── DIVIDER LABEL ───────────────────────────────────── */
+.subsec{
+  font-size:7.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--muted2);margin:10px 0 8px;padding-left:1px;
+}
+
+/* ── CANVAS AREA ─────────────────────────────────────── */
+#canvas-col{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+#canvas{flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:0}
+#swrap{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%}
+#svg{display:block}
+.checker{
+  background-image:linear-gradient(45deg,var(--border) 25%,transparent 25%),linear-gradient(-45deg,var(--border) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,var(--border) 75%),linear-gradient(-45deg,transparent 75%,var(--border) 75%);
+  background-size:14px 14px;
+  background-position:0 0,0 7px,7px -7px,-7px 0;
+  background-color:var(--bg);
+}
+#flash{position:fixed;inset:0;background:rgba(200,180,90,.04);pointer-events:none;opacity:0;transition:opacity .28s;z-index:999}
+#flash.on{opacity:1;transition:opacity 0s}
+
+/* ── COLLAPSIBLE FILTER GROUPS ───────────────────────── */
+/* ── SHAPE FILTER GROUPS (use sec-hd/sec-body like left panel) ── */
+#fg-bt-hd .sec-hd-click, #fg-ln-hd .sec-hd-click{
+  font-weight:400; letter-spacing:.04em; text-transform:none;
+}
+/* Section body — hidden when header lacks .on */
+.sec-body{overflow:hidden;transition:height .15s ease;margin:0}
+#left-panel .sec-body .sr:last-child{padding-bottom:7px}
+
+.sz-btns{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
+.szb{
+  flex:1;padding:7px 0;font-family:'Space Mono',monospace;font-size:8px;
+  letter-spacing:.08em;text-transform:uppercase;
+  border:1px solid var(--border2);background:transparent;color:var(--muted);
+  cursor:pointer;transition:.14s;border-radius:3px;
+}
+.szb:hover{border-color:var(--label);color:var(--label)}
+.szb.act{border-color:var(--gold);color:var(--gold);background:var(--gold-dim)}
+.szb.unavail{opacity:.28;cursor:not-allowed;pointer-events:none}
+/* preview size slider row */
+#preview-sz-row{margin-top:8px}
+#preview-sz-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+#preview-sz-lbl{font-size:7.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-family:'Space Mono',monospace}
+#preview-sz-val{font-size:9px;color:var(--val);font-weight:700;font-family:'Space Mono',monospace}
+#preview-sz-val::-webkit-inner-spin-button,#preview-sz-val::-webkit-outer-spin-button{-webkit-appearance:none}
+#preview-sz-val:hover{border-color:var(--border2)!important}
+#preview-sz-val:focus{border-color:var(--val)!important;background:var(--gold-dim)!important;cursor:text}
+#auto-btn{
+  padding:2px 7px;font-family:'Space Mono',monospace;font-size:7px;letter-spacing:.12em;
+  text-transform:uppercase;border:1px solid var(--border2);border-radius:3px;
+  background:transparent;color:var(--muted2);cursor:pointer;transition:.14s;
+  flex-shrink:0;
+}
+#auto-btn:hover{border-color:var(--label);color:var(--label)}
+#auto-btn.on{border-color:var(--gold);color:var(--gold);background:var(--gold-dim)}
+
+/* ── SAVE BANK ──────────────────────────────────────── */
+#bank{
+  background:var(--panel);border-top:1px solid var(--border);
+  padding:12px 16px 16px;min-height:60px;
+  flex-shrink:0;
+}
+#bank-hd{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:10px;
+}
+#bank-title{
+  font-size:7px;letter-spacing:.28em;color:var(--gold);
+  font-family:'Space Mono',monospace;
+}
+#bank-actions{display:flex;gap:5px;align-items:center}
+.bank-btn{
+  font-family:'Space Mono',monospace;font-size:7.5px;letter-spacing:.06em;
+  padding:4px 8px;border:1px solid var(--border2);border-radius:3px;
+  background:transparent;color:var(--muted);cursor:pointer;transition:.14s;
+}
+.bank-btn:hover:not(:disabled){border-color:var(--label);color:var(--accent)}
+.bank-btn:disabled{opacity:.3;cursor:default}
+.bank-btn.danger:hover{border-color:#b84848;color:#b84848}
+#bank-grid{
+  display:flex;flex-wrap:wrap;gap:2px;
+}
+#bank-grid.blend-disabled .snap-gap{pointer-events:none}
+#bank-grid.blend-disabled .snap-gap:hover{background:transparent;width:2px}
+#bank-empty{
+  font-size:8px;color:var(--muted);letter-spacing:.04em;
+  font-family:'Space Mono',monospace;padding:4px 0;
+}
+.snap{
+  position:relative;width:72px;height:72px;flex-shrink:0;
+  border:1.5px solid var(--border2);border-radius:4px;
+  cursor:pointer;overflow:visible;background:var(--panel2);
+  transition:border-color .14s;
+}
+.snap:hover{border-color:var(--label)}
+/* unselected = full brightness */
+.snap::after{
+  content:'';position:absolute;inset:0;border-radius:3px;
+  background:rgba(128,128,128,.35);pointer-events:none;
+  transition:opacity .15s;opacity:0;
+}
+/* selected = lightened/greyed */
+.snap.sel{border-color:var(--gold)}
+.snap.sel::after{opacity:1}
+/* recall flash — ::before sits outside the clip */
+@keyframes recallFlash{
+  0%  {opacity:1;transform:scale(1.0)}
+  50% {opacity:1;transform:scale(1.08)}
+  100%{opacity:0;transform:scale(1.14)}
+}
+.snap::before{
+  content:'';position:absolute;inset:-3px;border-radius:6px;
+  border:2.5px solid var(--gold);pointer-events:none;
+  opacity:0;
+}
+.snap.dragging{opacity:.35;border-style:dashed}
+#bank-insert-line{
+  position:fixed;width:2px;pointer-events:none;z-index:999;
+  background:var(--gold);border-radius:2px;
+  box-shadow:0 0 6px var(--gold);
+  display:none;
+}
+/* blend gap between snaps */
+.snap-gap{
+  width:2px;height:72px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;position:relative;
+  border-radius:3px;
+  transition:background .15s 0s, width .15s 0s;
+  overflow:visible;
+  z-index:2;
+}
+.snap-gap::before{
+  content:'';position:absolute;inset:0 -12px;
+}
+.snap-gap:hover{background:var(--gold-dim);width:16px;transition:background .15s .35s, width .15s .35s}
+.snap-gap-lbl{
+  display:flex;flex-direction:column;align-items:center;gap:0px;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .15s 0s;
+}
+.snap-gap:hover .snap-gap-lbl{opacity:1;transition:opacity .15s .35s}
+.snap-gap-lbl span{
+  font-family:'Space Mono',monospace;
+  font-size:7px;letter-spacing:.28em;
+  text-transform:uppercase;
+  color:var(--gold);
+  line-height:1.3;
+  display:block;
+}
+.snap svg,.snap img{width:100%;height:100%;display:block;object-fit:contain;border-radius:3px;overflow:hidden}
+/* Nite mode thumbnails */
+.snap-nite{position:absolute;inset:0}
+.snap-nite .snap-base{
+  position:absolute;inset:0;
+  display:block;border-radius:3px;overflow:hidden;
+}
+.snap-nite .snap-color{
+  position:absolute;inset:0;
+  width:100%;height:100%;display:block;border-radius:3px;overflow:hidden;
+  opacity:0;transition:opacity .15s;
+  pointer-events:none;
+}
+/* Reveal color on hover or when selected */
+.snap:hover .snap-color,
+.snap.sel .snap-color{opacity:1}
+/* In nite mode suppress the day-style active states */
+:root:not(.light) .snap.sel{border-color:var(--border2)}
+:root:not(.light) .snap.sel::after{opacity:0}
+.snap-del{
+  position:absolute;top:2px;right:2px;z-index:2;
+  width:14px;height:14px;border-radius:50%;
+  background:rgba(0,0,0,.55);border:none;color:#fff;
+  font-size:8px;line-height:14px;text-align:center;
+  cursor:pointer;opacity:0;transition:opacity .12s;padding:0;
+}
+.snap:hover .snap-del{opacity:1}
+.snap-sel-dot{display:none}
+#anim-bar{
+  margin-top:10px;padding-top:10px;
+  border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.bank-title-sm{
+  font-size:7px;letter-spacing:.28em;color:var(--muted);
+  font-family:'Space Mono',monospace;flex-shrink:0;
+}
+#anim-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.anim-lbl{
+  font-family:'Space Mono',monospace;font-size:7.5px;color:var(--muted);
+  display:flex;align-items:center;gap:4px;
+}
+.anim-lbl input{
+  font-family:'Space Mono',monospace;font-size:8px;color:var(--val);
+  background:var(--panel2);border:1px solid var(--border2);border-radius:3px;
+  padding:2px 3px;text-align:right;outline:none;
+  -moz-appearance:textfield;
+}
+.anim-lbl input::-webkit-inner-spin-button{-webkit-appearance:none}
+#anim-preview-btn.active{border-color:var(--gold);color:var(--gold);background:var(--gold-dim)}
+#anim-progress{
+  font-family:'Space Mono',monospace;font-size:7px;color:var(--muted);
+  margin-top:4px;display:none;
+}
+</style>
+</head>
+<body>
+<div id="app-title">sun dog toy</div>
+<div id="app-row">
+<div id="flash"></div>
+
+<!-- ════════════════════════════════════════════════════
+     LEFT PANEL — Shapes
+═══════════════════════════════════════════════════════ -->
+<div id="left-panel">
+  <div class="ph" style="display:flex;align-items:flex-start;justify-content:space-between">
+    <div>
+      <div class="ph-title">Parhelion</div>
+      <div class="ph-sub">shapes</div>
+    </div>
+    <div style="display:flex;gap:5px;align-items:center">
+      <button id="expand-btn" onclick="toggleExpandAll(this)" title="Collapse all sections">⊟</button>
+      <button id="reset-btn" onclick="resetDefaults()" title="Reset to defaults">↺</button>
+      <button id="rand-btn" onclick="randomizeShapes()" title="Randomize active shapes">↯</button>
+      <button id="help-btn" onclick="showShortcuts()" title="Keyboard shortcuts">?</button>
+    </div>
+  </div>
+
+  <!-- OUTER HALO -->
+  <div class="sec">
+    <div class="sec-hd on open"><span class="sec-hd-click" onclick="toggleSecCollapse(this.closest('.sec-hd'))"><svg width="11" height="11" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>Outer Halo</span><label class="tog" onclick="event.stopPropagation()"><input type="checkbox" tabindex="-1" checked onchange="secToggleEnabled(this);redraw()"><span class="ts"></span></label></div>
+    <div class="sec-body">
+    <div class="xy-pad-outer">
+    <button class="xy-pad-toggle" id="xy-oh-tog" onclick="xyTogglePad('xy-oh')">
+      <svg class="xy-pad-mini" width="28" height="18" viewBox="0 0 28 18" id="xy-oh-mini"><rect x=".5" y=".5" width="27" height="17" rx="2" fill="none" stroke="currentColor" stroke-opacity=".5"/><line x1="14" y1=".5" x2="14" y2="17.5" stroke="currentColor" stroke-opacity=".4"/><line x1=".5" y1="9" x2="27.5" y2="9" stroke="currentColor" stroke-opacity=".4"/></svg>
+      <span class="xy-pad-toggle-lbl">radius × stroke</span>
+      
+    </button>
+    <div class="xy-pad-wrap" id="xy-oh"
+         onpointerdown="xyDown(event,'xy-oh')" onpointermove="xyMove(event,'xy-oh')" onpointerup="xyUp(event,'xy-oh')" onpointercancel="xyUp(event,'xy-oh')">
+      <div class="xy-crosshair-h"></div><div class="xy-crosshair-v"></div>
+      <div class="xy-axis-lbl" style="left:4px;top:3px">stroke ↑</div>
+      <div class="xy-axis-lbl" style="right:4px;bottom:3px">radius →</div>
+      <div class="xy-handle" id="xy-oh-dot"></div>
+    </div>
+    </div>
+    <div class="sr"><div class="sm"><span class="sn">Radius</span><button class="sr-reset" data-id="v-oh-r" data-default="40" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-oh-r" value="40" onchange="syncSlider(this);xyUpdateDot('xy-oh');srDirty('v-oh-r')"></div><input type="range" min="10" max="49" value="40" step=".5" oninput="sv('v-oh-r',this.value);xyUpdateDot('xy-oh');srDirty('v-oh-r');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Stroke</span><button class="sr-reset" data-id="v-oh-sw" data-default="3" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-oh-sw" value="3" onchange="syncSlider(this);xyUpdateDot('xy-oh');srDirty('v-oh-sw')"></div><input type="range" min=".5" max="14" value="3" step=".5" oninput="sv('v-oh-sw',this.value);xyUpdateDot('xy-oh');srDirty('v-oh-sw');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Fill opacity</span><button class="sr-reset" data-id="v-oh-fo" data-default="0" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-oh-fo" value="0" onchange="syncSlider(this);srDirty('v-oh-fo')"></div><input type="range" min="0" max="1" value="0" step=".05" oninput="sv('v-oh-fo',this.value);srDirty('v-oh-fo');redraw()"></div>
+    </div>
+  </div>
+
+  <!-- INNER HALO -->
+  <div class="sec">
+    <div class="sec-hd on open"><span class="sec-hd-click" onclick="toggleSecCollapse(this.closest('.sec-hd'))"><svg width="11" height="11" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="none" stroke="currentColor" stroke-width=".8" opacity=".35"/><circle cx="5" cy="5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>Inner Halo</span><label class="tog" onclick="event.stopPropagation()"><input type="checkbox" tabindex="-1" checked onchange="secToggleEnabled(this);redraw()"><span class="ts"></span></label></div>
+    <div class="sec-body">
+    <div class="xy-pad-outer">
+    <button class="xy-pad-toggle" id="xy-ih-tog" onclick="xyTogglePad('xy-ih')">
+      <svg class="xy-pad-mini" width="28" height="18" viewBox="0 0 28 18" id="xy-ih-mini"><rect x=".5" y=".5" width="27" height="17" rx="2" fill="none" stroke="currentColor" stroke-opacity=".5"/><line x1="14" y1=".5" x2="14" y2="17.5" stroke="currentColor" stroke-opacity=".4"/><line x1=".5" y1="9" x2="27.5" y2="9" stroke="currentColor" stroke-opacity=".4"/></svg>
+      <span class="xy-pad-toggle-lbl">radius × stroke</span>
+      
+    </button>
+    <div class="xy-pad-wrap" id="xy-ih"
+         onpointerdown="xyDown(event,'xy-ih')" onpointermove="xyMove(event,'xy-ih')" onpointerup="xyUp(event,'xy-ih')" onpointercancel="xyUp(event,'xy-ih')">
+      <div class="xy-crosshair-h"></div><div class="xy-crosshair-v"></div>
+      <div class="xy-axis-lbl" style="left:4px;top:3px">stroke ↑</div>
+      <div class="xy-axis-lbl" style="right:4px;bottom:3px">radius →</div>
+      <div class="xy-handle" id="xy-ih-dot"></div>
+    </div>
+    </div>
+    <div class="sr"><div class="sm"><span class="sn">Radius</span><button class="sr-reset" data-id="v-ih-r" data-default="22" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-ih-r" value="22" onchange="syncSlider(this);xyUpdateDot('xy-ih');srDirty('v-ih-r')"></div><input type="range" min="5" max="48" value="22" step=".5" oninput="sv('v-ih-r',this.value);xyUpdateDot('xy-ih');srDirty('v-ih-r');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Stroke</span><button class="sr-reset" data-id="v-ih-sw" data-default="2" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-ih-sw" value="2" onchange="syncSlider(this);xyUpdateDot('xy-ih');srDirty('v-ih-sw')"></div><input type="range" min="0" max="12" value="2" step=".5" oninput="sv('v-ih-sw',this.value);xyUpdateDot('xy-ih');srDirty('v-ih-sw');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Fill opacity</span><button class="sr-reset" data-id="v-ih-fo" data-default="0" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-ih-fo" value="0" onchange="syncSlider(this);srDirty('v-ih-fo')"></div><input type="range" min="0" max="1" value="0" step=".05" oninput="sv('v-ih-fo',this.value);srDirty('v-ih-fo');redraw()"></div>
+    </div>
+  </div>
+
+  <!-- PARHELIA -->
+  <div class="sec">
+    <div class="sec-hd on open"><span class="sec-hd-click" onclick="toggleSecCollapse(this.closest('.sec-hd'))"><svg width="11" height="11" viewBox="0 0 10 10"><ellipse cx="5" cy="5" rx="4" ry="2" fill="currentColor" opacity=".7"/></svg>Parhelia</span><label class="tog" onclick="event.stopPropagation()"><input type="checkbox" tabindex="-1" checked onchange="secToggleEnabled(this);redraw()"><span class="ts"></span></label></div>
+    <div class="sec-body">
+    <!-- XY pad: X = orbit radius (5–49), Y (inverted) = size (0.5–20) -->
+    <div class="xy-pad-outer">
+    <button class="xy-pad-toggle" id="xy-ph-tog" onclick="xyTogglePad('xy-ph')">
+      <svg class="xy-pad-mini" width="28" height="18" viewBox="0 0 28 18" id="xy-ph-mini"><rect x=".5" y=".5" width="27" height="17" rx="2" fill="none" stroke="currentColor" stroke-opacity=".5"/><line x1="14" y1=".5" x2="14" y2="17.5" stroke="currentColor" stroke-opacity=".4"/><line x1=".5" y1="9" x2="27.5" y2="9" stroke="currentColor" stroke-opacity=".4"/></svg>
+      <span class="xy-pad-toggle-lbl">orbit × size</span>
+      
+    </button>
+    <div class="xy-pad-wrap" id="xy-ph"
+         onpointerdown="xyDown(event,'xy-ph')" onpointermove="xyMove(event,'xy-ph')" onpointerup="xyUp(event,'xy-ph')" onpointercancel="xyUp(event,'xy-ph')">
+      <div class="xy-crosshair-h"></div>
+      <div class="xy-crosshair-v"></div>
+      <div class="xy-axis-lbl" style="left:4px;top:3px">size ↑</div>
+      <div class="xy-axis-lbl" style="right:4px;bottom:3px">orbit →</div>
+      <div class="xy-handle" id="xy-ph-dot" style="left:73%;top:86%"></div>
+    </div>
+    </div>
+    <!-- Orbit + Size sliders linked bidirectionally with the XY pad -->
+    <div class="sr"><div class="sm"><span class="sn">Orbit radius</span><button class="sr-reset" data-id="v-ph-off" data-default="40" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-ph-off" value="40" onchange="syncSlider(this);xyUpdateDot('xy-ph');srDirty('v-ph-off')"></div><input type="range" min="5" max="49" value="40" step=".5" oninput="sv('v-ph-off',this.value);xyUpdateDot('xy-ph');srDirty('v-ph-off');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Size</span><button class="sr-reset" data-id="v-ph-sz" data-default="3.5" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-ph-sz" value="3.5" onchange="syncSlider(this);xyUpdateDot('xy-ph');srDirty('v-ph-sz')"></div><input type="range" min=".5" max="20" value="3.5" step=".5" oninput="sv('v-ph-sz',this.value);xyUpdateDot('xy-ph');srDirty('v-ph-sz');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Elongation</span><button class="sr-reset" data-id="v-ph-el" data-default="2" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-ph-el" value="2" onchange="syncSlider(this);srDirty('v-ph-el')"></div><input type="range" min="1" max="6" value="2" step=".1" oninput="sv('v-ph-el',this.value);srDirty('v-ph-el');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Count</span><button class="sr-reset" data-id="v-ph-ct" data-default="4" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-ph-ct" value="4" onchange="syncSlider(this);srDirty('v-ph-ct')"></div><input type="range" min="1" max="12" value="4" step="1" oninput="sv('v-ph-ct',this.value);srDirty('v-ph-ct');redraw()"></div>
+    <div class="tr"><span class="tl">Flip vertical</span><label class="tog"><input type="checkbox" tabindex="-1" id="ph-flip" onchange="redraw()"><span class="ts"></span></label></div>
+    </div>
+  </div>
+
+  <!-- DIAMOND CROSS -->
+  <div class="sec">
+    <div class="sec-hd on open"><span class="sec-hd-click" onclick="toggleSecCollapse(this.closest('.sec-hd'))"><svg width="11" height="11" viewBox="0 0 10 10"><line x1="5" y1="0" x2="5" y2="10" stroke="currentColor" stroke-width="1"/><line x1="0" y1="5" x2="10" y2="5" stroke="currentColor" stroke-width="1"/><polygon points="5,2 6.2,5 5,8 3.8,5" fill="currentColor" opacity=".8"/></svg>Diamond Cross</span><label class="tog" onclick="event.stopPropagation()"><input type="checkbox" tabindex="-1" checked onchange="secToggleEnabled(this);redraw()"><span class="ts"></span></label></div>
+    <div class="sec-body">
+    <div class="xy-pad-outer">
+    <button class="xy-pad-toggle" id="xy-dc-tog" onclick="xyTogglePad('xy-dc')">
+      <svg class="xy-pad-mini" width="28" height="18" viewBox="0 0 28 18" id="xy-dc-mini"><rect x=".5" y=".5" width="27" height="17" rx="2" fill="none" stroke="currentColor" stroke-opacity=".5"/><line x1="14" y1=".5" x2="14" y2="17.5" stroke="currentColor" stroke-opacity=".4"/><line x1=".5" y1="9" x2="27.5" y2="9" stroke="currentColor" stroke-opacity=".4"/></svg>
+      <span class="xy-pad-toggle-lbl">H arm × V arm</span>
+      
+    </button>
+    <div class="xy-pad-wrap" id="xy-dc"
+         onpointerdown="xyDown(event,'xy-dc')" onpointermove="xyMove(event,'xy-dc')" onpointerup="xyUp(event,'xy-dc')" onpointercancel="xyUp(event,'xy-dc')">
+      <div class="xy-crosshair-h"></div><div class="xy-crosshair-v"></div>
+      <div class="xy-axis-lbl" style="left:4px;top:3px">V arm ↑</div>
+      <div class="xy-axis-lbl" style="right:4px;bottom:3px">H arm →</div>
+      <div class="xy-handle" id="xy-dc-dot"></div>
+    </div>
+    </div>
+    <div class="sr"><div class="sm"><span class="sn">H arm</span><button class="sr-reset" data-id="v-dc-h" data-default="48" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-dc-h" value="48" onchange="syncSlider(this);xyUpdateDot('xy-dc');srDirty('v-dc-h')"></div><input type="range" min="0" max="49" value="48" step="1" oninput="sv('v-dc-h',this.value);xyUpdateDot('xy-dc');srDirty('v-dc-h');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">V arm</span><button class="sr-reset" data-id="v-dc-v" data-default="49" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-dc-v" value="49" onchange="syncSlider(this);xyUpdateDot('xy-dc');srDirty('v-dc-v')"></div><input type="range" min="0" max="49" value="49" step="1" oninput="sv('v-dc-v',this.value);xyUpdateDot('xy-dc');srDirty('v-dc-v');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Width</span><button class="sr-reset" data-id="v-dc-w" data-default="2" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-dc-w" value="2" onchange="syncSlider(this);srDirty('v-dc-w')"></div><input type="range" min=".2" max="10" value="2" step=".2" oninput="sv('v-dc-w',this.value);srDirty('v-dc-w');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Diamond size</span><button class="sr-reset" data-id="v-dc-ds" data-default="10" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-dc-ds" value="10" onchange="syncSlider(this);srDirty('v-dc-ds')"></div><input type="range" min="0" max="18" value="10" step=".5" oninput="sv('v-dc-ds',this.value);srDirty('v-dc-ds');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Rotation °</span><button class="sr-reset" data-id="v-dc-rot" data-default="0" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-dc-rot" value="0" onchange="syncSlider(this);srDirty('v-dc-rot')"></div><input type="range" min="-90" max="90" value="0" step="1" oninput="sv('v-dc-rot',this.value);srDirty('v-dc-rot');redraw()"></div>
+    </div>
+  </div>
+
+  <!-- STARBURST -->
+  <div class="sec">
+    <div class="sec-hd on open"><span class="sec-hd-click" onclick="toggleSecCollapse(this.closest('.sec-hd'))"><svg width="11" height="11" viewBox="0 0 10 10"><polygon points="5,0.5 5.8,3.5 9,5 5.8,6.5 5,9.5 4.2,6.5 1,5 4.2,3.5" fill="currentColor" opacity=".85"/></svg>Starburst</span><label class="tog" onclick="event.stopPropagation()"><input type="checkbox" tabindex="-1" checked onchange="secToggleEnabled(this);redraw()"><span class="ts"></span></label></div>
+    <div class="sec-body">
+    <div class="xy-pad-outer">
+    <button class="xy-pad-toggle" id="xy-sb-tog" onclick="xyTogglePad('xy-sb')">
+      <svg class="xy-pad-mini" width="28" height="18" viewBox="0 0 28 18" id="xy-sb-mini"><rect x=".5" y=".5" width="27" height="17" rx="2" fill="none" stroke="currentColor" stroke-opacity=".5"/><line x1="14" y1=".5" x2="14" y2="17.5" stroke="currentColor" stroke-opacity=".4"/><line x1=".5" y1="9" x2="27.5" y2="9" stroke="currentColor" stroke-opacity=".4"/></svg>
+      <span class="xy-pad-toggle-lbl">inner r × outer r</span>
+      
+    </button>
+    <div class="xy-pad-wrap" id="xy-sb"
+         onpointerdown="xyDown(event,'xy-sb')" onpointermove="xyMove(event,'xy-sb')" onpointerup="xyUp(event,'xy-sb')" onpointercancel="xyUp(event,'xy-sb')">
+      <div class="xy-crosshair-h"></div><div class="xy-crosshair-v"></div>
+      <div class="xy-axis-lbl" style="left:4px;top:3px">outer r ↑</div>
+      <div class="xy-axis-lbl" style="right:4px;bottom:3px">inner r →</div>
+      <div class="xy-handle" id="xy-sb-dot"></div>
+    </div>
+    </div>
+    <div class="sr"><div class="sm"><span class="sn">Spikes</span><button class="sr-reset" data-id="v-sb-sp" data-default="4" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-sb-sp" value="4" onchange="syncSlider(this);srDirty('v-sb-sp')"></div><input type="range" min="2" max="32" value="4" step="1" oninput="sv('v-sb-sp',this.value);srDirty('v-sb-sp');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Inner r</span><button class="sr-reset" data-id="v-sb-ir" data-default="5" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-sb-ir" value="5" onchange="syncSlider(this);xyUpdateDot('xy-sb');srDirty('v-sb-ir')"></div><input type="range" min=".2" max="22" value="5" step=".5" oninput="sv('v-sb-ir',this.value);xyUpdateDot('xy-sb');srDirty('v-sb-ir');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Outer r</span><button class="sr-reset" data-id="v-sb-or" data-default="46" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-sb-or" value="46" onchange="syncSlider(this);xyUpdateDot('xy-sb');srDirty('v-sb-or')"></div><input type="range" min="1" max="100" value="46" step=".5" oninput="sv('v-sb-or',this.value);xyUpdateDot('xy-sb');srDirty('v-sb-or');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Rotation °</span><button class="sr-reset" data-id="v-sb-rot" data-default="0" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-sb-rot" value="0" onchange="syncSlider(this);srDirty('v-sb-rot')"></div><input type="range" min="-180" max="180" value="0" step=".5" oninput="sv('v-sb-rot',this.value);srDirty('v-sb-rot');redraw()"></div>
+    <div class="tr"><span class="tl">Flip vertical</span><label class="tog"><input type="checkbox" tabindex="-1" id="sb-flip" onchange="redraw()"><span class="ts"></span></label></div>
+    </div>
+  </div>
+
+  <!-- ARC -->
+  <div class="sec">
+    <div class="sec-hd on open"><span class="sec-hd-click" onclick="toggleSecCollapse(this.closest('.sec-hd'))"><svg width="11" height="11" viewBox="0 0 10 10"><path d="M1.5 8 Q5 1 8.5 8" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>Circumzenithal Arc</span><label class="tog" onclick="event.stopPropagation()"><input type="checkbox" tabindex="-1" checked onchange="secToggleEnabled(this);redraw()"><span class="ts"></span></label></div>
+    <div class="sec-body">
+    <div class="xy-pad-outer">
+    <button class="xy-pad-toggle" id="xy-arc-tog" onclick="xyTogglePad('xy-arc')">
+      <svg class="xy-pad-mini" width="28" height="18" viewBox="0 0 28 18" id="xy-arc-mini"><rect x=".5" y=".5" width="27" height="17" rx="2" fill="none" stroke="currentColor" stroke-opacity=".5"/><line x1="14" y1=".5" x2="14" y2="17.5" stroke="currentColor" stroke-opacity=".4"/><line x1=".5" y1="9" x2="27.5" y2="9" stroke="currentColor" stroke-opacity=".4"/></svg>
+      <span class="xy-pad-toggle-lbl">radius × Y offset</span>
+      
+    </button>
+    <div class="xy-pad-wrap" id="xy-arc"
+         onpointerdown="xyDown(event,'xy-arc')" onpointermove="xyMove(event,'xy-arc')" onpointerup="xyUp(event,'xy-arc')" onpointercancel="xyUp(event,'xy-arc')">
+      <div class="xy-crosshair-h"></div><div class="xy-crosshair-v"></div>
+      <div class="xy-axis-lbl" style="left:4px;top:3px">Y offset ↑</div>
+      <div class="xy-axis-lbl" style="right:4px;bottom:3px">radius →</div>
+      <div class="xy-handle" id="xy-arc-dot"></div>
+    </div>
+    </div>
+    <div class="sr"><div class="sm"><span class="sn">Radius</span><button class="sr-reset" data-id="v-arc-r" data-default="32" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-arc-r" value="32" onchange="syncSlider(this);xyUpdateDot('xy-arc');srDirty('v-arc-r')"></div><input type="range" min="10" max="49" value="32" step=".5" oninput="sv('v-arc-r',this.value);xyUpdateDot('xy-arc');srDirty('v-arc-r');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Spread °</span><button class="sr-reset" data-id="v-arc-sp" data-default="275" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-arc-sp" value="275" onchange="syncSlider(this);srDirty('v-arc-sp')"></div><input type="range" min="10" max="340" value="275" step="5" oninput="sv('v-arc-sp',this.value);srDirty('v-arc-sp');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Stroke</span><button class="sr-reset" data-id="v-arc-sw" data-default="2" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-arc-sw" value="2" onchange="syncSlider(this);srDirty('v-arc-sw')"></div><input type="range" min=".5" max="12" value="2" step=".5" oninput="sv('v-arc-sw',this.value);srDirty('v-arc-sw');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Y offset</span><button class="sr-reset" data-id="v-arc-y" data-default="25" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-arc-y" value="25" onchange="syncSlider(this);xyUpdateDot('xy-arc');srDirty('v-arc-y')"></div><input type="range" min="-100" max="100" value="25" step="1" oninput="sv('v-arc-y',this.value);xyUpdateDot('xy-arc');srDirty('v-arc-y');redraw()"></div>
+    <div class="tr" id="arc-flip-row"><span class="tl">Flip</span><label class="tog"><input type="checkbox" tabindex="-1" id="arc-flip" onchange="redraw()"><span class="ts"></span></label></div>
+    <div class="tr" id="arc-sym-row"><span class="tl">Symmetric (mirror Y)</span><label class="tog"><input type="checkbox" tabindex="-1" id="arc-sym" onchange="arcSymChange();redraw()"><span class="ts"></span></label></div>
+    </div>
+  </div>
+
+  <!-- MYSTERIOUS RINGS -->
+  <div class="sec">
+    <div class="sec-hd"><span class="sec-hd-click" onclick="toggleSecCollapse(this.closest('.sec-hd'))"><svg width="11" height="11" viewBox="0 0 10 10"><path d="M1 7 Q5 1 9 7" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M1 3 Q5 9 9 3" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>Mysterious Rings</span><label class="tog" onclick="event.stopPropagation()"><input type="checkbox" tabindex="-1" onchange="secToggleEnabled(this);redraw()"><span class="ts"></span></label></div>
+    <div class="sec-body" style="height:0px">
+    <div class="xy-pad-outer">
+    <button class="xy-pad-toggle" id="xy-mr-tog" onclick="xyTogglePad('xy-mr')">
+      <svg class="xy-pad-mini" width="28" height="18" viewBox="0 0 28 18" id="xy-mr-mini"><rect x=".5" y=".5" width="27" height="17" rx="2" fill="none" stroke="currentColor" stroke-opacity=".5"/><line x1="14" y1=".5" x2="14" y2="17.5" stroke="currentColor" stroke-opacity=".4"/><line x1=".5" y1="9" x2="27.5" y2="9" stroke="currentColor" stroke-opacity=".4"/></svg>
+      <span class="xy-pad-toggle-lbl">radius × Y offset</span>
+      
+    </button>
+    <div class="xy-pad-wrap" id="xy-mr"
+         onpointerdown="xyDown(event,'xy-mr')" onpointermove="xyMove(event,'xy-mr')" onpointerup="xyUp(event,'xy-mr')" onpointercancel="xyUp(event,'xy-mr')">
+      <div class="xy-crosshair-h"></div><div class="xy-crosshair-v"></div>
+      <div class="xy-axis-lbl" style="left:4px;top:3px">Y offset ↑</div>
+      <div class="xy-axis-lbl" style="right:4px;bottom:3px">radius →</div>
+      <div class="xy-handle" id="xy-mr-dot"></div>
+    </div>
+    </div>
+    <div class="sr"><div class="sm"><span class="sn">Radius</span><button class="sr-reset" data-id="v-mr-r" data-default="38" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-mr-r" value="38" onchange="syncSlider(this);xyUpdateDot('xy-mr');srDirty('v-mr-r')"></div><input type="range" min="10" max="49" value="38" step=".5" oninput="sv('v-mr-r',this.value);xyUpdateDot('xy-mr');srDirty('v-mr-r');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Spread °</span><button class="sr-reset" data-id="v-mr-sp" data-default="180" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-mr-sp" value="180" onchange="syncSlider(this);srDirty('v-mr-sp')"></div><input type="range" min="10" max="340" value="180" step="5" oninput="sv('v-mr-sp',this.value);srDirty('v-mr-sp');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Stroke</span><button class="sr-reset" data-id="v-mr-sw" data-default="2" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-mr-sw" value="2" onchange="syncSlider(this);srDirty('v-mr-sw')"></div><input type="range" min=".5" max="12" value="2" step=".5" oninput="sv('v-mr-sw',this.value);srDirty('v-mr-sw');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Y offset</span><button class="sr-reset" data-id="v-mr-y" data-default="-15" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-mr-y" value="-15" onchange="syncSlider(this);xyUpdateDot('xy-mr');srDirty('v-mr-y')"></div><input type="range" min="-49" max="49" value="-15" step="1" oninput="sv('v-mr-y',this.value);xyUpdateDot('xy-mr');srDirty('v-mr-y');redraw()"></div>
+    </div>
+  </div>
+
+  <!-- HORIZONTAL LINES -->
+  <div class="sec">
+    <div class="sec-hd"><span class="sec-hd-click" onclick="toggleSecCollapse(this.closest('.sec-hd'))"><svg width="11" height="11" viewBox="0 0 10 10"><line x1="0" y1="5" x2="10" y2="5" stroke="currentColor" stroke-width="1.2"/><circle cx="3" cy="5" r="1.2" fill="currentColor"/><circle cx="7" cy="5" r="1.2" fill="currentColor"/></svg>Horizontal Lines</span><label class="tog" onclick="event.stopPropagation()"><input type="checkbox" tabindex="-1" onchange="secToggleEnabled(this);redraw()"><span class="ts"></span></label></div>
+    <div class="sec-body" style="height:0px">
+    <div class="xy-pad-outer">
+    <button class="xy-pad-toggle" id="xy-hl-tog" onclick="xyTogglePad('xy-hl')">
+      <svg class="xy-pad-mini" width="28" height="18" viewBox="0 0 28 18" id="xy-hl-mini"><rect x=".5" y=".5" width="27" height="17" rx="2" fill="none" stroke="currentColor" stroke-opacity=".5"/><line x1="14" y1=".5" x2="14" y2="17.5" stroke="currentColor" stroke-opacity=".4"/><line x1=".5" y1="9" x2="27.5" y2="9" stroke="currentColor" stroke-opacity=".4"/></svg>
+      <span class="xy-pad-toggle-lbl">offset × stroke</span>
+      
+    </button>
+    <div class="xy-pad-wrap" id="xy-hl"
+         onpointerdown="xyDown(event,'xy-hl')" onpointermove="xyMove(event,'xy-hl')" onpointerup="xyUp(event,'xy-hl')" onpointercancel="xyUp(event,'xy-hl')">
+      <div class="xy-crosshair-h"></div><div class="xy-crosshair-v"></div>
+      <div class="xy-axis-lbl" style="left:4px;top:3px">stroke ↑</div>
+      <div class="xy-axis-lbl" style="right:4px;bottom:3px">offset →</div>
+      <div class="xy-handle" id="xy-hl-dot"></div>
+    </div>
+    </div>
+    <div class="sr"><div class="sm"><span class="sn">Y offset (±mirrored)</span><button class="sr-reset" data-id="v-pc-y" data-default="20" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-pc-y" value="20" onchange="syncSlider(this);xyUpdateDot('xy-hl');srDirty('v-pc-y')"></div><input type="range" min="0" max="49" value="20" step="1" oninput="sv('v-pc-y',this.value);xyUpdateDot('xy-hl');srDirty('v-pc-y');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Stroke</span><button class="sr-reset" data-id="v-pc-sw" data-default="1.5" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-pc-sw" value="1.5" onchange="syncSlider(this);xyUpdateDot('xy-hl');srDirty('v-pc-sw')"></div><input type="range" min=".5" max="8" value="1.5" step=".5" oninput="sv('v-pc-sw',this.value);xyUpdateDot('xy-hl');srDirty('v-pc-sw');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Dash gap</span><button class="sr-reset" data-id="v-pc-dash" data-default="0" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-pc-dash" value="0" onchange="syncSlider(this);srDirty('v-pc-dash')"></div><input type="range" min="0" max="10" value="0" step=".5" oninput="sv('v-pc-dash',this.value);srDirty('v-pc-dash');redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Dash length</span><button class="sr-reset" data-id="v-pc-dlen" data-default="4" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-pc-dlen" value="4" onchange="syncSlider(this);srDirty('v-pc-dlen')"></div><input type="range" min="0.5" max="12" value="4" step=".5" oninput="sv('v-pc-dlen',this.value);srDirty('v-pc-dlen');redraw()"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     CANVAS + BANK COLUMN
+═══════════════════════════════════════════════════════ -->
+<div id="canvas-col">
+<div id="canvas">
+  <div id="swrap">
+    <svg id="svg" width="600" height="600" viewBox="-50 -50 100 100" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     SAVE BANK
+═══════════════════════════════════════════════════════ -->
+<div id="bank">
+  <div id="bank-hd">
+    <span id="bank-title">SNAPSHOTS</span>
+    <div id="bank-actions">
+      <button class="bank-btn" onclick="saveSnapshot()" title="Save current">+ Save</button>
+      <button class="bank-btn" id="bank-sel-all" onclick="selectAll()" title="Select / deselect all">⊞ All</button>
+      <button class="bank-btn" id="bank-export-svg" onclick="exportSelected('svg')" title="Export selected as SVG" disabled>↓ SVG</button>
+      <button class="bank-btn" id="bank-export-png" onclick="exportSelected('png')" title="Export selected as PNG" disabled>↓ PNG</button>
+      <button class="bank-btn danger" onclick="clearBank()" title="Clear all">✕ Clear</button>
+    </div>
+  </div>
+  <div id="bank-grid"></div>
+  <div id="bank-insert-line"></div>
+  <div id="bank-empty">No snapshots yet — hit <strong>+ Save</strong> or <strong>Space</strong> to capture the current design</div>
+
+  <!-- ANIMATE -->
+  <div id="anim-bar">
+    <span class="bank-title-sm">ANIMATE</span>
+    <div id="anim-controls">
+      <label class="anim-lbl">FPS <input type="number" id="anim-fps" value="12" min="1" max="60" style="width:34px"></label>
+      <label class="anim-lbl">Frames/snap <input type="number" id="anim-tween" value="8" min="1" max="60" style="width:34px"></label>
+      <button class="bank-btn" id="anim-preview-btn" onclick="togglePreview()">▶ Preview</button>
+      <button class="bank-btn" id="anim-gif-btn" onclick="exportGIF()" disabled>↓ GIF</button>
+    </div>
+    <button class="bank-btn" id="heart-btn" onpointerdown="heartPress(event)" onpointerup="heartRelease()" onpointerleave="heartRelease()" title="Hold for heartbeat" style="margin-left:auto">♡</button>
+  </div>
+  <div id="anim-progress"></div>
+</div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     RIGHT PANEL — Processing + Export
+═══════════════════════════════════════════════════════ -->
+<div id="right-panel">
+  <div class="ph" style="display:flex;align-items:flex-start;justify-content:space-between">
+    <div>
+      <div class="ph-title">Processing</div>
+      <div class="ph-sub">filters · output</div>
+    </div>
+    <div style="display:flex;gap:5px;flex-shrink:0">
+      <button id="theme-btn" onclick="toggleTheme()" title="Toggle day/nite"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M12,3L4.2,16.5L19.8,16.5ZM12,21L19.8,7.5L4.2,7.5Z"/></svg></button>
+    </div>
+  </div>
+
+  <!-- CANVAS SETTINGS -->
+  <div class="sec">
+    <div class="sl"><svg width="10" height="10" viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg> CANVAS</div>
+    <div class="mr" id="bg-swatches-day">
+      <button class="bgsw" id="bg-nearwhite" onclick="toggleBg('nearwhite')" title="Near white"  style="background:#f0f0f0"><svg class="x-mark" viewBox="0 0 22 22"><line x1="4" y1="4" x2="18" y2="18" stroke="#888" stroke-width="1.5" stroke-linecap="round"/><line x1="18" y1="4" x2="4" y2="18" stroke="#888" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+      <button class="bgsw" id="bg-white"     onclick="toggleBg('white')"    title="White"       style="background:#ffffff"><svg class="x-mark" viewBox="0 0 22 22"><line x1="4" y1="4" x2="18" y2="18" stroke="#888" stroke-width="1.5" stroke-linecap="round"/><line x1="18" y1="4" x2="4" y2="18" stroke="#888" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+      <button class="bgsw" id="bg-grey"      onclick="toggleBg('grey')"     title="50% grey"    style="background:#808080"><svg class="x-mark" viewBox="0 0 22 22"><line x1="4" y1="4" x2="18" y2="18" stroke="#ddd" stroke-width="1.5" stroke-linecap="round"/><line x1="18" y1="4" x2="4" y2="18" stroke="#ddd" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+      <button class="bgsw" id="bg-black"     onclick="toggleBg('black')"    title="Black"       style="background:#000000"><svg class="x-mark" viewBox="0 0 22 22"><line x1="4" y1="4" x2="18" y2="18" stroke="#aaa" stroke-width="1.5" stroke-linecap="round"/><line x1="18" y1="4" x2="4" y2="18" stroke="#aaa" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+      <button class="inv-btn" id="invert-btn" onclick="toggleInvert()" title="Invert">inv</button>
+    </div>
+    <div class="mr" id="bg-swatches-nite" style="display:none">
+      <button class="bgsw nite-swatch" id="bg-moon"   onclick="toggleNiteBg('moon')"   title="Moon"><canvas   id="swatch-moon"    width="80" height="22"></canvas><canvas id="swatch-moon-c"    width="80" height="22" class="ns-color"></canvas></button>
+      <button class="bgsw nite-swatch" id="bg-thera"  onclick="toggleNiteBg('thera')"  title="Thera"><canvas  id="swatch-thera"   width="80" height="22"></canvas><canvas id="swatch-thera-c"   width="80" height="22" class="ns-color"></canvas></button>
+      <button class="bgsw nite-swatch" id="bg-nuo"    onclick="toggleNiteBg('nuo')"    title="Nuo"><canvas    id="swatch-nuo"     width="80" height="22"></canvas><canvas id="swatch-nuo-c"     width="80" height="22" class="ns-color"></canvas></button>
+      <button class="bgsw nite-swatch" id="bg-erogene" onclick="toggleNiteBg('erogene')" title="Erogene"><canvas id="swatch-erogene" width="80" height="22"></canvas><canvas id="swatch-erogene-c" width="80" height="22" class="ns-color"></canvas></button>
+      <button class="bgsw nite-swatch" id="bg-vivi"   onclick="toggleNiteBg('vivi')"   title="Vivi"><canvas   id="swatch-vivi"   width="80" height="22"></canvas><canvas id="swatch-vivi-c"   width="80" height="22" class="ns-color"></canvas></button>
+      <svg id="nite-x" viewBox="0 0 6 6" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="3" cy="3" r="3" fill="#e8e8e8"/>
+      </svg>
+    </div>
+    <div id="preview-sz-row">
+      <div id="preview-sz-hd">
+        <span id="preview-sz-lbl">Preview size</span>
+        <span style="display:flex;align-items:center;gap:6px">
+          <input type="number" id="preview-sz-val" value="600" min="100" max="8000"
+            style="font-family:'Space Mono',monospace;font-size:9px;font-weight:700;color:var(--val);
+                   background:transparent;border:1px solid transparent;border-radius:3px;
+                   padding:1px 3px;width:42px;text-align:right;outline:none;
+                   -moz-appearance:textfield;cursor:text;"
+            onchange="onPreviewValInput(this)"
+            onkeydown="if(event.key==='Enter'){this.blur();}event.stopPropagation();"
+            onfocus="this.select()">
+          <button id="auto-btn" class="on" onclick="toggleAutoSz()">auto</button>
+        </span>
+      </div>
+      <input type="range" id="preview-sz-slider" min="100" max="2000" value="600" step="10"
+        oninput="onPreviewSliderInput(this)">
+    </div>
+  </div>
+
+  <!-- CLIPPING -->
+  <div class="sec">
+    <div class="sl"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 1.5"/></svg> CLIPPING</div>
+    <div class="tr"><span class="tl">Clip to circle</span><label class="tog"><input type="checkbox" tabindex="-1" checked id="clip-on" onchange="redraw()"><span class="ts"></span></label></div>
+    <div class="sr"><div class="sm"><span class="sn">Clip radius</span><button class="sr-reset" data-id="v-clip-r" data-default="48" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-clip-r" value="48" onchange="syncSlider(this);srDirty('v-clip-r')"></div><input type="range" min="8" max="50" value="48" step=".5" oninput="sv('v-clip-r',this.value);srDirty('v-clip-r');redraw()"></div>
+    <div class="tr" id="border-ring-row"><span class="tl">Border ring</span><label class="tog"><input type="checkbox" tabindex="-1" checked id="clip-border" onchange="redraw()"><span class="ts"></span></label></div>
+    <div class="sr"><div class="sm"><span class="sn">Border width</span><input type="number" class="sv" id="v-clip-bw" value="0.5" onchange="syncSlider(this)"></div><input type="range" min=".5" max="10" value=".5" step=".5" oninput="sv('v-clip-bw',this.value);redraw()"></div>
+  </div>
+
+  <div class="sec" style="padding-bottom:6px">
+    <div class="sl"><svg width="10" height="10" viewBox="0 0 10 10"><polygon points="5,0.5 5.8,3.5 9,5 5.8,6.5 5,9.5 4.2,6.5 1,5 4.2,3.5" fill="none" stroke="currentColor" stroke-width="1"/></svg> SHAPE FILTERS</div>
+
+    <!-- Blur + Threshold group -->
+    <div class="sec-hd on open" id="fg-bt-hd"><span class="sec-hd-click" onclick="toggleSecCollapse(this.closest('.sec-hd'))"><svg width="11" height="11" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="none" stroke="currentColor" stroke-width="1"/><line x1="2" y1="5" x2="8" y2="5" stroke="currentColor" stroke-width="1"/></svg>Blur + Threshold</span><label class="tog" onclick="event.stopPropagation()"><input type="checkbox" tabindex="-1" id="sf-on" checked onchange="syncFgHead('bt');redraw()"><span class="ts"></span></label></div>
+    <div class="sec-body" id="fg-bt-body">
+        <div class="xy-pad-outer">
+        <button class="xy-pad-toggle" id="xy-bt-tog" onclick="xyTogglePad('xy-bt')">
+          <svg class="xy-pad-mini" width="28" height="18" viewBox="0 0 28 18" id="xy-bt-mini"><rect x=".5" y=".5" width="27" height="17" rx="2" fill="none" stroke="currentColor" stroke-opacity=".5"/><line x1="14" y1=".5" x2="14" y2="17.5" stroke="currentColor" stroke-opacity=".4"/><line x1=".5" y1="9" x2="27.5" y2="9" stroke="currentColor" stroke-opacity=".4"/></svg>
+          <span class="xy-pad-toggle-lbl">blur × threshold</span>
+        </button>
+        <div class="xy-pad-wrap" id="xy-bt"
+             onpointerdown="xyDown(event,'xy-bt')" onpointermove="xyMove(event,'xy-bt')" onpointerup="xyUp(event,'xy-bt')" onpointercancel="xyUp(event,'xy-bt')">
+          <div class="xy-crosshair-h"></div><div class="xy-crosshair-v"></div>
+          <div class="xy-axis-lbl" style="left:4px;top:3px">threshold ↑</div>
+          <div class="xy-axis-lbl" style="right:4px;bottom:3px">blur →</div>
+          <div class="xy-handle" id="xy-bt-dot"></div>
+        </div>
+        </div>
+        <div class="sr"><div class="sm"><span class="sn">Blur radius</span><input type="number" class="sv" id="v-sf-blur" value="1" onchange="syncSlider(this);xyUpdateDot('xy-bt')"></div><input type="range" min="0.1" max="6" value="1" step="0.1" oninput="sv('v-sf-blur',this.value);xyUpdateDot('xy-bt');redraw()"></div>
+        <div class="sr" style="margin-bottom:20px"><div class="sm"><span class="sn">Threshold level</span><input type="number" class="sv" id="v-sf-thresh" value="100" onchange="syncSlider(this);xyUpdateDot('xy-bt')"></div><input type="range" min="1" max="150" value="100" step="1" oninput="sv('v-sf-thresh',this.value);xyUpdateDot('xy-bt');redraw()"></div>
+    </div>
+
+    <!-- Lens distortion group -->
+    <div class="sec-hd" id="fg-ln-hd"><span class="sec-hd-click" onclick="toggleSecCollapse(this.closest('.sec-hd'))"><svg width="11" height="11" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="none" stroke="currentColor" stroke-width="1"/><ellipse cx="5" cy="5" rx="2" ry="4" fill="none" stroke="currentColor" stroke-width=".9"/></svg>Lens Distortion</span><label class="tog" onclick="event.stopPropagation()"><input type="checkbox" tabindex="-1" id="sf-lens-on" onchange="syncFgHead('ln');redraw()"><span class="ts"></span></label></div>
+    <div class="sec-body" id="fg-ln-body" style="height:0px">
+        <div class="xy-pad-outer">
+        <button class="xy-pad-toggle" id="xy-ln-tog" onclick="xyTogglePad('xy-ln')">
+          <svg class="xy-pad-mini" width="28" height="18" viewBox="0 0 28 18" id="xy-ln-mini"><rect x=".5" y=".5" width="27" height="17" rx="2" fill="none" stroke="currentColor" stroke-opacity=".5"/><line x1="14" y1=".5" x2="14" y2="17.5" stroke="currentColor" stroke-opacity=".4"/><line x1=".5" y1="9" x2="27.5" y2="9" stroke="currentColor" stroke-opacity=".4"/></svg>
+          <span class="xy-pad-toggle-lbl">amount × scale</span>
+        </button>
+        <div class="xy-pad-wrap" id="xy-ln"
+             onpointerdown="xyDown(event,'xy-ln')" onpointermove="xyMove(event,'xy-ln')" onpointerup="xyUp(event,'xy-ln')" onpointercancel="xyUp(event,'xy-ln')">
+          <div class="xy-crosshair-h"></div><div class="xy-crosshair-v"></div>
+          <div class="xy-axis-lbl" style="left:4px;top:3px">scale ↑</div>
+          <div class="xy-axis-lbl" style="right:4px;bottom:3px">amount →</div>
+          <div class="xy-handle" id="xy-ln-dot"></div>
+        </div>
+        </div>
+        <div class="sr"><div class="sm"><span class="sn">Amount</span><input type="number" class="sv" id="v-sf-lens-amt" value="40" onchange="syncSlider(this);xyUpdateDot('xy-ln')"></div><input type="range" min="-200" max="200" value="40" step="1" oninput="sv('v-sf-lens-amt',this.value);xyUpdateDot('xy-ln');redraw()"></div>
+        <div class="sr"><div class="sm"><span class="sn">Scale</span><input type="number" class="sv" id="v-sf-lens-scale" value="48" onchange="syncSlider(this);xyUpdateDot('xy-ln')"></div><input type="range" min="0" max="300" value="48" step="1" oninput="sv('v-sf-lens-scale',this.value);xyUpdateDot('xy-ln');redraw()"></div>
+        <div style="height:5px"></div>
+    </div>
+  </div>
+
+  <!-- PLANET TEXTURE -->
+  <div class="sec">
+    <div class="sl"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="none" stroke="currentColor" stroke-width="1"/><path d="M2 3.5 Q4 2.5 7 4 Q8.5 5 7 6.5 Q5 8 2 6.5 Q1 5.5 2 3.5Z" fill="currentColor" opacity=".6"/></svg> PLANET TEXTURE</div>
+    <div class="tr"><span class="tl">Enable planet</span><label class="tog"><input type="checkbox" tabindex="-1" id="planet-on" onchange="syncPlanetControls();redraw()"><span class="ts"></span></label></div>
+    <div class="tr" id="planet-only-row" style="opacity:.35;pointer-events:none"><span class="tl">Planet only</span><label class="tog"><input type="checkbox" tabindex="-1" id="planet-only" onchange="redraw()"><span class="ts"></span></label></div>
+    <div class="tr" id="planet-merge-row" style="opacity:.35;pointer-events:none"><span class="tl">Merge into filter</span><label class="tog"><input type="checkbox" tabindex="-1" id="planet-merge" onchange="redraw()"><span class="ts"></span></label></div>
+    <div class="tr" id="planet-blend-row" style="opacity:.35;pointer-events:none"><span class="tl">Blend mode</span>
+      <select id="planet-blend" class="bm-sel" onchange="redraw()">
+        <option value="multiply">Multiply</option>
+        <option value="difference" selected>Difference</option>
+      </select>
+    </div>
+    <div class="sr"><div class="sm"><span class="sn">Scale</span><input type="number" class="sv" id="v-pl-scale" value="10" onchange="syncSlider(this)"></div><input type="range" min="0.5" max="10" value="10" step="0.1" oninput="sv('v-pl-scale',this.value);redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Complexity</span><input type="number" class="sv" id="v-pl-oct" value="8" onchange="syncSlider(this)"></div><input type="range" min="1" max="8" value="8" step="1" oninput="sv('v-pl-oct',this.value);redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Land ratio</span><input type="number" class="sv" id="v-pl-thresh" value="0.45" onchange="syncSlider(this)"></div><input type="range" min="0.05" max="0.95" value="0.45" step="0.01" oninput="sv('v-pl-thresh',this.value);redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Warp</span><input type="number" class="sv" id="v-pl-warp" value="0" onchange="syncSlider(this)"></div><input type="range" min="-2" max="2" value="0" step="0.05" oninput="sv('v-pl-warp',this.value);redraw()"></div>
+    <div class="sr"><div class="sm"><span class="sn">Rotation °</span><button class="sr-reset" data-id="v-pl-rot" data-default="0" onclick="srReset(this)">reset</button><input type="number" class="sv" id="v-pl-rot" value="0" onchange="syncSlider(this);srDirty('v-pl-rot')"></div><input type="range" min="-180" max="180" value="0" step="1" oninput="sv('v-pl-rot',this.value);srDirty('v-pl-rot');redraw()"></div>
+    <button class="reroll-btn" onclick="rerollPlanet()">↺ New Seed</button>
+  </div>
+
+
+
+  <!-- EXPORT -->
+  <div class="export-area" style="flex-direction:column;gap:6px">
+    <div style="display:flex;align-items:center;gap:6px">
+      <span style="font-size:8px;letter-spacing:.08em;color:var(--label);white-space:nowrap;font-family:'Space Mono',monospace;flex:1">Export size</span>
+      <input type="number" id="export-size-input" value="1000" min="100" max="8000" step="100"
+        style="font-family:'Space Mono',monospace;font-size:8px;color:var(--val);background:var(--panel2);
+               border:1px solid var(--border2);border-radius:3px;padding:2px 4px;width:52px;text-align:right;
+               outline:none;-moz-appearance:textfield;"
+        onchange="exportSize=Math.max(100,Math.min(8000,parseInt(this.value)||1000));this.value=exportSize;"
+        onkeydown="event.stopPropagation()">
+      <span style="font-size:8px;color:var(--muted2);font-family:'Space Mono',monospace">px</span>
+    </div>
+    <div style="display:flex;gap:5px">
+      <button class="eb" id="esvg" onclick="exportSVG()">↓ SVG</button>
+      <button class="eb" id="epng" onclick="exportPNG()">↓ PNG</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Nite colour schemes: [bgColor, fgColor, canvasBg]
+const NITE_SCHEMES = {
+  moon:    { bg:'#e4dcc0', fg:'#b0a888', canvas:'#000000' },
+  thera:   { bg:'#1a2f8a', fg:'#1a5c1a', canvas:'#000000' },
+  nuo:     { bg:'#b84820', fg:'#7a5030', canvas:'#000000' },
+  erogene: { bg:'#c45880', fg:'#7a4030', canvas:'#000000' },
+  vivi:   { bg:'#1a9488', fg:'#0e5c6e', canvas:'#000000' },
+};
+let activeNiteScheme = null;
+
+function updateDayX(targetBtn){
+  const dx=$('day-x'); if(!dx) return;
+  const wrap=$('bg-swatches-day'); if(!wrap) return;
+  const btn=targetBtn||(wrap.querySelector('.bgsw.act'));
+  if(!btn){ dx.style.display='none'; return; }
+  const wR=wrap.getBoundingClientRect(), bR=btn.getBoundingClientRect();
+  dx.style.left=(bR.left-wR.left+bR.width/2-11)+'px';
+  dx.style.top =(bR.top -wR.top +bR.height/2-11)+'px';
+  dx.style.display='block';
+}
+function initDayX(){
+  const wrap=$('bg-swatches-day'); if(!wrap) return;
+  wrap.querySelectorAll('.bgsw:not(.inv-btn)').forEach(btn=>{
+    btn.addEventListener('mouseenter',()=>updateDayX(btn));
+  });
+  wrap.addEventListener('mouseleave',()=>updateDayX(null));
+}
+
+function updateNiteX(targetBtn){
+  const nx = $('nite-x');
+  if(!nx) return;
+  const wrap = $('bg-swatches-nite');
+  if(!wrap) return;
+  if(!targetBtn){
+    // No hover — show on active swatch if any
+    const act = wrap.querySelector('.nite-swatch.act');
+    if(act){
+      const wRect = wrap.getBoundingClientRect();
+      const bRect = act.getBoundingClientRect();
+      nx.style.left = (bRect.left - wRect.left + bRect.width/2  - 3)+'px';
+      nx.style.top  = (bRect.top  - wRect.top  + bRect.height/2 - 3)+'px';
+      nx.style.display = 'block';
+      nx.style.transition = 'left .12s, top .12s';
+    } else {
+      nx.style.display = 'none';
+    }
+    return;
+  }
+  const wRect = wrap.getBoundingClientRect();
+  const bRect = targetBtn.getBoundingClientRect();
+  nx.style.left = (bRect.left - wRect.left + bRect.width/2  - 3)+'px';
+  nx.style.top  = (bRect.top  - wRect.top  + bRect.height/2 - 3)+'px';
+  nx.style.display = 'block';
+  nx.style.transition = 'left .12s, top .12s';
+}
+
+function initNiteX(){
+  const wrap = $('bg-swatches-nite');
+  if(!wrap) return;
+  wrap.querySelectorAll('.nite-swatch').forEach(btn=>{
+    btn.addEventListener('mouseenter', ()=>{
+      const isMoon = btn.id === 'bg-moon';
+      const dot = $('nite-x') && $('nite-x').querySelector('circle');
+      if(dot) dot.setAttribute('fill', isMoon ? '#333333' : '#e8e8e8');
+      updateNiteX(btn);
+    });
+  });
+  wrap.addEventListener('mouseleave', ()=>{
+    const dot = $('nite-x') && $('nite-x').querySelector('circle');
+    if(dot) dot.setAttribute('fill', '#e8e8e8');
+    updateNiteX(null);
+  });
+}
+
+// Paint planetary duo-tone texture swatches
+function paintNiteSwatches(){
+  const defs = [
+    { id:'swatch-moon',    c1:'#e4dcc0', c2:'#b0a888', seed:42  },
+    { id:'swatch-thera',   c1:'#1a2f8a', c2:'#1a5c1a', seed:77  },
+    { id:'swatch-nuo',     c1:'#b84820', c2:'#7a5030', seed:113 },
+    { id:'swatch-erogene', c1:'#c45880', c2:'#7a4030', seed:157 },
+    { id:'swatch-vivi',   c1:'#1a9488', c2:'#0e5c6e', seed:199 },
+  ];
+  const REST = { c1:'#111111', c2:'#181818' };
+  function rng(x,y,s){ const v=Math.sin(x*127.1+y*311.7+s)*43758.5453; return v-Math.floor(v); }
+  function hex2rgb(h){ return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]; }
+  function paint(cv, c1, c2, seed){
+    if(!cv) return;
+    const W=cv.width, H=cv.height, ctx=cv.getContext('2d');
+    const [r1,g1,b1]=hex2rgb(c1), [r2,g2,b2]=hex2rgb(c2);
+    const img=ctx.createImageData(W,H);
+    const CX=8, CY=Math.max(2,Math.round(CX*H/W));
+    for(let py=0;py<H;py++) for(let px=0;px<W;px++){
+      const fx=px/W*CX, fy=py/H*CY;
+      const ix=Math.floor(fx), iy=Math.floor(fy);
+      let minD=1e9, cellH=0;
+      for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
+        const cx=ix+dx, cy=iy+dy;
+        const jx=cx+rng(cx,cy,seed)*.8+.1;
+        const jy=cy+rng(cx+.3,cy+.7,seed+1)*.8+.1;
+        const d=(fx-jx)**2+(fy-jy)**2;
+        if(d<minD){ minD=d; cellH=rng(cx+1.1,cy+2.3,seed+2); }
+      }
+      const t=cellH>.5?1:0;
+      const i=(py*W+px)*4;
+      img.data[i]  =r1+(r2-r1)*t;
+      img.data[i+1]=g1+(g2-g1)*t;
+      img.data[i+2]=b1+(b2-b1)*t;
+      img.data[i+3]=255;
+    }
+    ctx.putImageData(img,0,0);
+  }
+  defs.forEach(({id,c1,c2,seed})=>{
+    paint(document.getElementById(id),        REST.c1, REST.c2, seed);
+    paint(document.getElementById(id+'-c'),   c1,      c2,      seed);
+  });
+}
+
+function toggleNiteBg(name){
+  if(activeNiteScheme === name) return;
+  const scheme = NITE_SCHEMES[name];
+  document.querySelectorAll('.nite-swatch').forEach(b=>b.classList.remove('act'));
+  activeNiteScheme = name;
+  activeBg = '#000000'; // canvas bg stays black
+  bgColor = '#000000';
+  fgColor = scheme.fg;
+  currentMode = 'wb';
+  $('canvas').classList.remove('checker');
+  $('swrap').style.background = '#000000';
+  $('bg-'+name).classList.add('act');
+  updateNiteX(null);
+  redraw();
+}
+
+// Saved day state to restore when leaving nite
+let _dayState = null;
+
+function applyNiteDefaults(){
+  // Save current day canvas/border state
+  _dayState = {
+    activeBg: activeBg,
+    bgColor:  bgColor,
+    fgColor:  fgColor,
+    currentMode: currentMode,
+    border: $('clip-border').checked,
+  };
+
+  $('bg-swatches-day').style.display = 'none';
+  $('bg-swatches-nite').style.display = '';
+  paintNiteSwatches();
+  initNiteX();
+  // Disable border ring in nite mode
+  $('clip-border').checked = false;
+  $('border-ring-row').style.opacity = '0.2';
+  $('border-ring-row').style.pointerEvents = 'none';
+  // Select moon by default if no nite scheme active
+  if(!activeNiteScheme) toggleNiteBg('moon');
+  setTimeout(()=>updateNiteX(null), 50);
+  renderBank();
+}
+
+function applyDayDefaults(){
+  $('bg-swatches-nite').style.display = 'none';
+  $('bg-swatches-day').style.display = '';
+  activeNiteScheme = null;
+  // Restore border ring
+  $('border-ring-row').style.opacity = '';
+  $('border-ring-row').style.pointerEvents = '';
+  // Restore pre-nite canvas selection
+  if(_dayState){
+    activeBg     = _dayState.activeBg;
+    bgColor      = _dayState.bgColor;
+    fgColor      = _dayState.fgColor;
+    currentMode  = _dayState.currentMode;
+    $('clip-border').checked = _dayState.border;
+    _dayState = null;
+    // Sync canvas background and swatch highlight
+    document.querySelectorAll('.bgsw').forEach(b=>b.classList.remove('act'));
+    if(activeBg){
+      $('canvas').classList.remove('checker');
+      $('swrap').style.background = activeBg;
+      // Find which swatch key matches activeBg
+      const map = {white:'#ffffff', nearwhite:'#f0f0f0', grey:'#808080', black:'#000000'};
+      const key = Object.keys(map).find(k=>map[k]===activeBg);
+      if(key) $('bg-'+key).classList.add('act');
+    } else {
+      $('canvas').classList.add('checker');
+      $('swrap').style.background = '';
+    }
+    setTimeout(()=>updateDayX(null), 20);
+  }
+  renderBank();
+}
+
+function toggleTheme(){
+  const isDay=document.documentElement.classList.toggle('light');
+  $('theme-btn').innerHTML=isDay
+    ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M12,3L4.2,16.5L19.8,16.5ZM12,21L19.8,7.5L4.2,7.5Z"/></svg>'
+    : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><line x1="17.5" y1="12.0" x2="20.0" y2="12.0"/><line x1="15.9" y1="15.9" x2="17.7" y2="17.7"/><line x1="12.0" y1="17.5" x2="12.0" y2="20.0"/><line x1="8.1" y1="15.9" x2="6.3" y2="17.7"/><line x1="6.5" y1="12.0" x2="4.0" y2="12.0"/><line x1="8.1" y1="8.1" x2="6.3" y2="6.3"/><line x1="12.0" y1="6.5" x2="12.0" y2="4.0"/><line x1="15.9" y1="8.1" x2="17.7" y2="6.3"/></svg>';
+  if(!isDay){
+    // Invert is impossible in nite mode — force it off but remember state
+    toggleTheme._invertWasOn = invertOn;
+    if(invertOn){ invertOn = false; $('invert-btn').classList.remove('act'); }
+    applyNiteDefaults();
+  } else {
+    // Restore invert state from before nite mode
+    if(toggleTheme._invertWasOn){ invertOn = true; $('invert-btn').classList.add('act'); toggleTheme._invertWasOn = false; }
+    applyDayDefaults();
+  }
+  redraw();
+}
+
+function randomizeShapes(){
+  if(aliveRunning){ stopAlive(); $('heart-btn').classList.remove('on'); }
+  const sections = document.querySelectorAll('#left-panel .sec');
+  sections.forEach(sec=>{
+    const cb = sec.querySelector('.sec-hd input[type=checkbox]');
+    if(!cb || !cb.checked) return;
+
+    // Collect all rows first so starburst can coordinate inner/outer r
+    const rows = [...sec.querySelectorAll('.sr')];
+    const vals = {};
+
+    rows.forEach(row=>{
+      const range = row.querySelector('input[type=range]');
+      const num   = row.querySelector('input[type=number]');
+      if(!range) return;
+      const label = row.querySelector('.sn');
+      const lt    = label ? label.textContent.trim().toLowerCase() : '';
+      if(lt.includes('fill') || lt.includes('rotation')) return;
+
+      const min  = parseFloat(range.min);
+      const max  = parseFloat(range.max);
+      const step = parseFloat(range.step) || 1;
+
+      // Choose bias exponent by parameter type
+      let exp = 1; // default uniform
+      if(lt === 'stroke' || lt === 'width')           exp = 4.5; // very strongly small
+      else if(lt === 'inner r')                        exp = 2.5; // small inner r = spikier
+      else if(lt === 'outer r')                        exp = 1.5; // slight small bias
+      else if(lt.includes('radius') || lt === 'orbit radius') exp = 2.2;
+      else if(lt === 'spikes' || lt === 'diamond size' || lt === 'size') exp = 2.8;
+      else if(lt === 'elongation')                     exp = 1.5;
+      else if(lt === 'count')                          exp = 1.4;
+
+      const t   = Math.pow(Math.random(), exp);
+      const val = min + t * (max - min);
+      const snapped = min + Math.round((Math.max(min, Math.min(max, val)) - min) / step) * step;
+      vals[lt] = Math.round(snapped * 1000) / 1000;
+
+      range.value = vals[lt];
+      if(num) num.value = vals[lt];
+    });
+
+    // Starburst: ensure inner r < outer r * 0.6 (avoid near-solid fills)
+    const innerEl = sec.querySelector('#v-sb-ir');
+    const outerEl = sec.querySelector('#v-sb-or');
+    if(innerEl && outerEl){
+      const outerV = parseFloat(outerEl.value);
+      const maxInner = outerV * 0.55;
+      if(parseFloat(innerEl.value) > maxInner){
+        const step = parseFloat(sec.querySelector('input[type=range][id="v-sb-ir"]')?.step||'.5');
+        const clamped = Math.round((Math.max(0.2, Math.min(maxInner, Math.random()*maxInner)) ) / step) * step;
+        innerEl.value = clamped;
+        const r = sec.querySelector('input[type=range][id="v-sb-ir"]') ||
+                  [...sec.querySelectorAll('input[type=range]')].find((_,i)=>i===1);
+        if(r) r.value = clamped;
+      }
+    }
+  });
+  redraw();
+}
+
+function setR(id, val){
+  const num = $(id); if(!num) return;
+  num.value = val;
+  const row = num.closest('.sr');
+  if(row){ const r = row.querySelector('input[type=range]'); if(r) r.value = val; }
+  // If this id belongs to an XY pad, refresh the dot
+  for(const [padId, cfg] of Object.entries(XY_PADS)){
+    if(cfg.xId === id || cfg.yId === id) xyUpdateDot(padId);
+  }
+}
+
+function setSecOn(index, on){
+  const btns = document.querySelectorAll('#left-panel .sec-hd');
+  const btn = btns[index]; if(!btn) return;
+  const cb = btn.querySelector('input[type=checkbox]');
+  if(cb) cb.checked = on;
+  btn.classList.toggle('on', on);
+  btn.classList.toggle('open', on);
+  const body = btn.nextElementSibling;
+  if(body) setSBHeight(body, on);
+}
+
+function resetDefaults(){
+  if(aliveRunning){ stopAlive(); $('heart-btn').classList.remove('on'); }
+  // Section on/off: outer halo, inner halo, parhelia, diamond cross, starburst, arc, myst rings, h-lines
+  [true,true,true,true,true,true,false,false].forEach((on,i)=>setSecOn(i,on));
+  // Outer Halo
+  setR('v-oh-r',40); setR('v-oh-sw',3); setR('v-oh-fo',0);
+  // Inner Halo
+  setR('v-ih-r',22); setR('v-ih-sw',2); setR('v-ih-fo',0);
+  // Parhelia
+  setR('v-ph-off',40); setR('v-ph-sz',3.5); setR('v-ph-el',2); setR('v-ph-ct',4);
+  // Diamond Cross
+  setR('v-dc-h',48); setR('v-dc-v',49); setR('v-dc-w',2); setR('v-dc-ds',10); setR('v-dc-rot',0);
+  // Starburst
+  setR('v-sb-sp',4); setR('v-sb-ir',5); setR('v-sb-or',46); setR('v-sb-rot',0);
+  // Arc
+  $('arc-flip').checked=false; $('arc-sym').checked=false;
+  $('ph-flip').checked=false; $('sb-flip').checked=false;
+  setR('v-arc-r',32); setR('v-arc-sp',275); setR('v-arc-sw',2); setR('v-arc-y',25);
+  // Horizontal Lines
+  setR('v-pc-y',20); setR('v-pc-sw',1.5); setR('v-pc-dash',0); setR('v-pc-dlen',4);
+  // Mysterious Rings
+  setR('v-mr-r',38); setR('v-mr-sp',180); setR('v-mr-sw',2); setR('v-mr-y',-15);
+  srSyncAll();
+  redraw();
+}
+
+let fgColor='black', bgColor='transparent', svgSize=600, exportSize=1000, currentMode='tr';
+let planetSeed = Math.random()*99999|0;
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+const $  = id => document.getElementById(id);
+const sv = (id,v) => { const e=$(id); if(e) e.value = parseFloat(v); };
+
+function syncSlider(numInput){
+  const row = numInput.closest('.sr');
+  if(!row) return;
+  const range = row.querySelector('input[type=range]');
+  if(!range) return;
+  let v = parseFloat(numInput.value);
+  if(isNaN(v)) return;
+  v = Math.max(parseFloat(range.min), Math.min(parseFloat(range.max), v));
+  numInput.value = v;
+  range.value = v;
+  redraw();
+}
+const gv = id => { const e=$(id); return e ? parseFloat(e.value??e.textContent??0)||0 : 0; };
+const NS = 'http://www.w3.org/2000/svg';
+function mk(tag, attrs={}) {
+  const e = document.createElementNS(NS, tag);
+  for(const [k,v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+}
+function resizeSVG(v){ svgSize=parseInt(v); $('svg').setAttribute('width',svgSize); $('svg').setAttribute('height',svgSize); }
+function setSz(px){
+  px = Math.round(px / 10) * 10;
+  resizeSVG(px);
+  const sl = $('preview-sz-slider');
+  if(sl){ sl.value = px; }
+  const vl = $('preview-sz-val');
+  if(vl) vl.value = px;
+}
+
+function onPreviewValInput(el){
+  let v = parseInt(el.value);
+  if(isNaN(v)) return;
+  v = Math.max(100, Math.min(8000, Math.round(v / 10) * 10));
+  el.value = v;
+  autoSzOn = false;
+  $('auto-btn').classList.remove('on');
+  resizeSVG(v);
+  const sl = $('preview-sz-slider');
+  if(sl) sl.value = v;
+  redraw();
+}
+
+let autoSzOn = true;
+
+function toggleAutoSz(){
+  autoSzOn = !autoSzOn;
+  $('auto-btn').classList.toggle('on', autoSzOn);
+  if(autoSzOn) applyAutoSz();
+}
+
+function getAvailSz(){
+  const canvas = $('canvas');
+  if(!canvas) return 600;
+  const availW = canvas.clientWidth  - 24;
+  const availH = canvas.clientHeight - 24;
+  const avail  = Math.min(availW, availH);
+  const sl = $('preview-sz-slider');
+  const min = sl ? parseInt(sl.min) : 100;
+  const max = sl ? parseInt(sl.max) : 2000;
+  return Math.max(min, Math.min(max, Math.floor(avail / 10) * 10));
+}
+
+function applyAutoSz(){
+  const sz = getAvailSz();
+  setSz(sz);
+  redraw();
+}
+
+function onPreviewSliderInput(el){
+  autoSzOn = false;
+  $('auto-btn').classList.remove('on');
+  setSz(parseInt(el.value));
+  redraw();
+}
+
+function updateSzAvailability(){
+  const sl = $('preview-sz-slider');
+  if(!sl) return;
+  const canvas = $('canvas');
+  if(!canvas) return;
+  const availW = canvas.clientWidth  - 24;
+  const availH = canvas.clientHeight - 24;
+  const avail  = Math.min(availW, availH);
+  // Update slider max to available space (but keep manual values if auto is off)
+  const newMax = Math.max(200, Math.floor(avail / 10) * 10);
+  sl.max = newMax;
+  if(autoSzOn){ applyAutoSz(); }
+  else if(svgSize > newMax){ setSz(newMax); redraw(); }
+}
+window.addEventListener('resize', updateSzAvailability);
+function toggleFg(key){
+  const body=$('fg-'+key+'-body');
+  const hd=$('fg-'+key+'-hd');
+  body.classList.toggle('open');
+  hd.classList.toggle('expanded', body.classList.contains('open'));
+}
+function syncFgHead(key){
+  const hd=$('fg-'+key+'-hd');
+  const cb=hd.querySelector('input[type=checkbox]');
+  const body=$('fg-'+key+'-body');
+  if(hd) hd.classList.toggle('on', cb?cb.checked:false);
+  // Auto-open when enabled, but never force-close
+  if(cb && cb.checked){
+    hd.classList.add('open');
+    if(body) setSBHeight(body, true);
+  }
+}
+// bg: null = transparent checker, or a CSS color string
+let activeBg = null; // null = transparent
+let invertOn = false;
+
+// ── Undo / Redo ────────────────────────────────────────────────────────────────
+const undoStack = [];
+const redoStack = [];
+let undoDebounce = null;
+const UNDO_LIMIT = 100;
+
+function pushUndo(){
+  const s = captureState();
+  // Don't push if identical to top of stack
+  if(undoStack.length && JSON.stringify(undoStack[undoStack.length-1]) === JSON.stringify(s)) return;
+  undoStack.push(s);
+  if(undoStack.length > UNDO_LIMIT) undoStack.shift();
+  redoStack.length = 0; // clear redo on new action
+}
+
+function scheduleUndo(){
+  clearTimeout(undoDebounce);
+  undoDebounce = setTimeout(pushUndo, 300);
+}
+
+function undo(){
+  if(undoStack.length < 2) return;
+  redoStack.push(undoStack.pop());
+  applyState(undoStack[undoStack.length-1]);
+  redraw(true);
+}
+
+function redo(){
+  if(!redoStack.length) return;
+  const s = redoStack.pop();
+  undoStack.push(s);
+  applyState(s);
+  redraw(true);
+}
+
+// ── XY Pad ─────────────────────────────────────────────────────────────────────
+// Config for each XY pad: {xId, yId, xMin, xMax, xStep, yMin, yMax, yStep, dotId}
+const XY_PADS = {
+  'xy-ph':  { xId:'v-ph-off', xMin:5,   xMax:49,  xStep:.5,  yId:'v-ph-sz',  yMin:.5,  yMax:20,  yStep:.5,  dotId:'xy-ph-dot'  },
+  'xy-oh':  { xId:'v-oh-r',   xMin:10,  xMax:49,  xStep:.5,  yId:'v-oh-sw',  yMin:.5,  yMax:14,  yStep:.5,  dotId:'xy-oh-dot'  },
+  'xy-ih':  { xId:'v-ih-r',   xMin:5,   xMax:48,  xStep:.5,  yId:'v-ih-sw',  yMin:0,   yMax:12,  yStep:.5,  dotId:'xy-ih-dot'  },
+  'xy-dc':  { xId:'v-dc-h',   xMin:0,   xMax:49,  xStep:1,   yId:'v-dc-v',   yMin:0,   yMax:49,  yStep:1,   dotId:'xy-dc-dot'  },
+  'xy-sb':  { xId:'v-sb-ir',  xMin:.2,  xMax:22,  xStep:.5,  yId:'v-sb-or',  yMin:1,   yMax:100, yStep:.5,  dotId:'xy-sb-dot'  },
+  'xy-arc': { xId:'v-arc-r',  xMin:10,  xMax:49,  xStep:.5,  yId:'v-arc-y',  yMin:-100,yMax:100, yStep:1,   dotId:'xy-arc-dot' },
+  'xy-hl':  { xId:'v-pc-y',   xMin:0,   xMax:49,  xStep:1,   yId:'v-pc-sw',  yMin:.5,  yMax:8,   yStep:.5,  dotId:'xy-hl-dot'  },
+  'xy-bt':  { xId:'v-sf-blur',xMin:.1,  xMax:6,   xStep:.1,  yId:'v-sf-thresh',yMin:1, yMax:150, yStep:1,   dotId:'xy-bt-dot'  },
+  'xy-ln':  { xId:'v-sf-lens-amt', xMin:-200, xMax:200, xStep:1, yId:'v-sf-lens-scale', yMin:0, yMax:300, yStep:1, dotId:'xy-ln-dot' },
+  'xy-mr':  { xId:'v-mr-r',   xMin:10,  xMax:49,  xStep:.5,  yId:'v-mr-y',   yMin:-49, yMax:49,  yStep:1,   dotId:'xy-mr-dot' }
+};
+let xyActive = null;
+
+function xySnap(val, min, max, step){
+  const snapped = min + Math.round((val - min) / step) * step;
+  return Math.max(min, Math.min(max, +snapped.toFixed(4)));
+}
+
+// Set both number input + paired range slider for a given id
+function xySetInput(id, val){
+  const num = $(id); if(!num) return;
+  num.value = val;
+  const row = num.closest('.sr');
+  if(row){ const r = row.querySelector('input[type=range]'); if(r) r.value = val; }
+}
+
+function xySetFromFrac(padId, fx, fy){
+  const cfg = XY_PADS[padId]; if(!cfg) return;
+  const xVal = xySnap(cfg.xMin + fx * (cfg.xMax - cfg.xMin), cfg.xMin, cfg.xMax, cfg.xStep);
+  const yVal = xySnap(cfg.yMax - fy * (cfg.yMax - cfg.yMin), cfg.yMin, cfg.yMax, cfg.yStep);
+  xySetInput(cfg.xId, xVal);
+  xySetInput(cfg.yId, yVal);
+  $(cfg.dotId).style.left = (fx * 100) + '%';
+  $(cfg.dotId).style.top  = (fy * 100) + '%';
+  redraw();
+}
+
+function xyFracsFromVals(padId){
+  const cfg = XY_PADS[padId]; if(!cfg) return {fx:.5,fy:.5};
+  const xVal = parseFloat($(cfg.xId).value) || cfg.xMin;
+  const yVal = parseFloat($(cfg.yId).value) || cfg.yMin;
+  const fx = (xVal - cfg.xMin) / (cfg.xMax - cfg.xMin);
+  const fy = 1 - (yVal - cfg.yMin) / (cfg.yMax - cfg.yMin);
+  return {fx: Math.max(0,Math.min(1,fx)), fy: Math.max(0,Math.min(1,fy))};
+}
+
+function xyUpdateDot(padId){
+  const cfg = XY_PADS[padId]; if(!cfg) return;
+  const {fx, fy} = xyFracsFromVals(padId);
+  const dot = $(cfg.dotId);
+  if(dot){ dot.style.left = (fx * 100) + '%'; dot.style.top = (fy * 100) + '%'; }
+}
+
+function xyTogglePad(padId){
+  const wrap = $(padId);
+  const tog  = $(padId + '-tog');
+  if(!wrap || !tog) return;
+  const open = wrap.classList.toggle('open');
+  tog.classList.toggle('open', open);
+  const outer = tog.closest('.xy-pad-outer');
+  if(outer) outer.classList.toggle('open', open);
+}
+
+function xyEventFrac(e, padEl){
+  const r = padEl.getBoundingClientRect();
+  return {
+    fx: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+    fy: Math.max(0, Math.min(1, (e.clientY - r.top)  / r.height))
+  };
+}
+
+function xyDown(e, padId){
+  const pad = document.getElementById(padId); if(!pad) return;
+  pad.setPointerCapture(e.pointerId);
+  xyActive = padId;
+  const {fx, fy} = xyEventFrac(e, pad);
+  xySetFromFrac(padId, fx, fy);
+  scheduleUndo();
+}
+function xyMove(e, padId){
+  if(xyActive !== padId) return;
+  const pad = document.getElementById(padId); if(!pad) return;
+  const {fx, fy} = xyEventFrac(e, pad);
+  xySetFromFrac(padId, fx, fy);
+}
+function xyUp(e, padId){
+  if(xyActive === padId){ xyActive = null; pushUndo(); }
+}
+
+// Keep XY dot in sync when state is applied externally (presets, undo/redo)
+const _origApplyState = applyState;  // patched below after definition
+
+// ── Per-slider reset buttons ────────────────────────────────────────────────────
+function srDirty(id){
+  const btn = document.querySelector(`.sr-reset[data-id="${id}"]`); if(!btn) return;
+  const def = parseFloat(btn.dataset.default);
+  const cur = parseFloat(document.getElementById(id)?.value);
+  btn.classList.toggle('dirty', Math.abs(cur - def) > 1e-9);
+}
+function srReset(btn){
+  const id = btn.dataset.id, def = btn.dataset.default;
+  const num = document.getElementById(id); if(!num) return;
+  num.value = def;
+  const row = num.closest('.sr');
+  if(row){ const r = row.querySelector('input[type=range]'); if(r) r.value = def; }
+  btn.classList.remove('dirty');
+  // sync any linked XY pad
+  Object.keys(XY_PADS).forEach(padId => {
+    const cfg = XY_PADS[padId];
+    if(cfg.xId === id || cfg.yId === id) xyUpdateDot(padId);
+  });
+  redraw();
+}
+// Called after setR / applyState / presets to sync all dirty states
+function srSyncAll(){
+  document.querySelectorAll('.sr-reset[data-id]').forEach(btn => {
+    const id = btn.dataset.id;
+    srDirty(id);
+  });
+}
+
+
+function toggleBg(color){
+  const map = {white:'#ffffff', nearwhite:'#f0f0f0', grey:'#808080', black:'#000000'};
+  const hex = map[color];
+  if(activeBg === hex){
+    activeBg = null;
+    bgColor = 'transparent';
+    fgColor = 'black';
+    currentMode = 'tr';
+    $('canvas').classList.add('checker');
+    $('swrap').style.background = '';
+  } else {
+    activeBg = hex;
+    bgColor = hex;
+    fgColor = 'black';
+    currentMode = (color === 'black') ? 'wb' : 'bw';
+    $('canvas').classList.remove('checker');
+    $('swrap').style.background = hex;
+  }
+  document.querySelectorAll('.bgsw').forEach(b=>b.classList.remove('act'));
+  if(activeBg) $('bg-'+color).classList.add('act');
+  updateDayX(null);
+  redraw();
+}
+function setMode(){} // legacy stub
+
+function toggleInvert(){
+  invertOn = !invertOn;
+  $('invert-btn').classList.toggle('act', invertOn);
+  redraw();
+}
+
+
+// ── Heartbeat (gentle parameter sway) ─────────────────────────────────────────
+let aliveRAF = null;
+let aliveRunning = false;
+let aliveOscillators = []; // {id, base, freq, phase, range}
+
+// Parameters to exclude from swaying (structural / non-numeric feel)
+const ALIVE_DEPTH = 2.5 / 100; // 2.5%
+const ALIVE_SPEED = 0.58;
+
+const ALIVE_EXCLUDE = new Set([
+  'v-sb-sp', // spikes — keep integer, don't sway
+  'v-ph-ct', // parhelia count — integer, snappy
+  'v-pl-oct', // plasma complexity — integer octaves, snappy
+  'v-dc-rot','v-sb-rot','v-clip-r','v-clip-bw',
+  'v-pl-warp','v-pl-rot'
+]);
+
+function buildOscillators(){
+  aliveOscillators = [];
+  document.querySelectorAll('input.sv[type=number]').forEach(el=>{
+    if(ALIVE_EXCLUDE.has(el.id)) return;
+    // Only sway params in active (checked) sections
+    const sec = el.closest('.sec');
+    if(sec){
+      const cb = sec.querySelector('input[type=checkbox].sec-cb, .sec-hd input[type=checkbox]');
+      if(cb && !cb.checked) return;
+    }
+    const base = parseFloat(el.value);
+    if(isNaN(base)) return;
+    const range = el.closest('.sr')?.querySelector('input[type=range]');
+    const min = range ? parseFloat(range.min) : base * 0.5;
+    const max = range ? parseFloat(range.max) : base * 1.5;
+    const span = max - min;
+    aliveOscillators.push({
+      id: el.id,
+      base,
+      min, max, span,
+      freq: 0.25 + Math.random() * 0.55,   // 0.25–0.8 cycles/sec, all different
+      phase: Math.random() * Math.PI * 2,   // random starting phase
+    });
+  });
+}
+
+function tickAlive(ts){
+  if(!aliveRunning) return;
+  const depth = ALIVE_DEPTH;
+  const speed = ALIVE_SPEED;
+  const t = ts / 1000 * speed;
+  aliveOscillators.forEach(o=>{
+    const el = $(o.id);
+    if(!el) return;
+    const sway = Math.sin(t * o.freq * Math.PI * 2 + o.phase) * o.span * depth;
+    const val = Math.max(o.min, Math.min(o.max, o.base + sway));
+    // Write to number input and its paired range without triggering syncSlider
+    el.value = +val.toFixed(3);
+    const row = el.closest('.sr');
+    if(row){ const r = row.querySelector('input[type=range]'); if(r) r.value = val; }
+  });
+  Object.keys(XY_PADS).forEach(xyUpdateDot);
+  redraw(true); // skip undo history
+  aliveRAF = requestAnimationFrame(tickAlive);
+}
+
+function startAlive(){
+  buildOscillators();
+  aliveRunning = true;
+  aliveRAF = requestAnimationFrame(tickAlive);
+}
+
+function stopAlive(){
+  aliveRunning = false;
+  cancelAnimationFrame(aliveRAF);
+  aliveRAF = null;
+  // Restore base values
+  aliveOscillators.forEach(o=>{
+    const el = $(o.id);
+    if(!el) return;
+    el.value = o.base;
+    const row = el.closest('.sr');
+    if(row){ const r = row.querySelector('input[type=range]'); if(r) r.value = o.base; }
+  });
+  aliveOscillators = [];
+  redraw(true);
+}
+
+function heartPress(e){
+  e.preventDefault();
+  $('heart-btn').classList.add('on');
+  startAlive();
+}
+
+function heartRelease(){
+  $('heart-btn').classList.remove('on');
+  stopAlive();
+}
+
+function toggleAlive(){
+  stopAlive();
+  $('heart-btn').classList.remove('on');
+}
+function toggleSecCollapse(hd){
+  const body = hd.nextElementSibling?.classList.contains('sec-body')
+    ? hd.nextElementSibling
+    : hd.closest('.sec')?.querySelector('.sec-body');
+  const open = hd.classList.toggle('open');
+  if(body) setSBHeight(body, open);
+}
+function secToggleEnabled(cb){
+  const hd = cb.closest('.sec-hd');
+  if(hd) hd.classList.toggle('on', cb.checked);
+}
+function toggleSec(btn){
+  // Legacy: kept for any external calls; btn is now the sec-hd div
+  const hd = btn.classList.contains('sec-hd') ? btn : btn.closest('.sec-hd');
+  if(!hd) return;
+  const cb = hd.querySelector('input[type=checkbox]');
+  if(!cb) return;
+  cb.checked = !cb.checked;
+  hd.classList.toggle('on', cb.checked);
+  const body = hd.closest('.sec').querySelector('.sec-body');
+  if(body) setSBHeight(body, cb.checked);
+  redraw();
+}
+function expandAllSecs(open){
+  document.querySelectorAll('#left-panel .sec-hd').forEach(hd=>{
+    const cb = hd.querySelector('input[type=checkbox]');
+    if(!cb) return;
+    // Always sync open state
+    const wasOpen = hd.classList.contains('open');
+    if(wasOpen !== open){
+      hd.classList.toggle('open', open);
+      const body = hd.closest('.sec').querySelector('.sec-body');
+      if(body) setSBHeight(body, open);
+    }
+    // Also enable/disable the section
+    if(cb.checked !== open){
+      cb.checked = open;
+      hd.classList.toggle('on', open);
+    }
+  });
+  redraw();
+}
+function toggleExpandAll(btn){
+  const open = btn.textContent.trim() === '⊞';
+  expandAllSecs(open);
+  // Expand/collapse xy pads inside #left-panel only (excludes xy-bt and anything outside)
+  const leftPanel = document.getElementById('left-panel');
+  Object.keys(XY_PADS).forEach(padId=>{
+    const tog=$(padId+'-tog');
+    if(!tog || !leftPanel.contains(tog)) return;
+    const wrap=$(padId);
+    if(!wrap) return;
+    wrap.classList.toggle('open', open);
+    tog.classList.toggle('open', open);
+    const outer=tog.closest('.xy-pad-outer');
+    if(outer) outer.classList.toggle('open', open);
+  });
+  btn.textContent = open ? '⊟' : '⊞';
+  btn.title = open ? 'Collapse all sections' : 'Expand all sections';
+}
+function arcSymChange(){
+  const sym=$('arc-sym').checked;
+  const flipRow=$('arc-flip-row');
+  if(flipRow){ flipRow.style.opacity=sym?'.35':''; flipRow.style.pointerEvents=sym?'none':''; }
+  if(sym) $('arc-flip').checked=false;
+}
+function setSBHeight(body, open){
+  if(open){
+    if(body.style.height !== '0px' && body.style.height !== '') return; // already open
+    body.style.height='0px';
+    requestAnimationFrame(()=>{
+      body.style.height=body.scrollHeight+'px';
+      body.addEventListener('transitionend',()=>{ body.style.height='auto'; },{once:true});
+    });
+  } else {
+    if(body.style.height === '0px') return; // already closed
+    body.style.height=body.getBoundingClientRect().height+'px';
+    requestAnimationFrame(()=> requestAnimationFrame(()=>{ body.style.height='0px'; }));
+  }
+}
+function expandAllSecs(open){
+  document.querySelectorAll('#left-panel .sec-hd').forEach(hd=>{
+    const wasOpen = hd.classList.contains('open');
+    if(wasOpen === open) return;
+    hd.classList.toggle('open', open);
+    const body = hd.closest('.sec').querySelector('.sec-body');
+    if(body) setSBHeight(body, open);
+  });
+}function secCB(frag){
+  for(const s of document.querySelectorAll('.sec')){
+    const hd=s.querySelector('.sec-hd');
+    if(hd && hd.textContent.toLowerCase().includes(frag.toLowerCase()))
+      return hd.querySelector('input[type=checkbox]');
+    // fallback: old-style .sl label
+    const l=s.querySelector('.sl');
+    if(l && l.textContent.toLowerCase().includes(frag.toLowerCase()))
+      return s.querySelector('input[type=checkbox]');
+  }
+  return null;
+}
+const secOn = f => { const cb=secCB(f); return cb?cb.checked:false; };
+
+// ── PRNG (mulberry32) ──────────────────────────────────────────────────────────
+function mulberry32(seed){
+  return function(){
+    seed|=0; seed=seed+0x6D2B79F5|0;
+    let t=Math.imul(seed^seed>>>15,1|seed);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return((t^t>>>14)>>>0)/4294967296;
+  };
+}
+
+// ── Planet noise (Perlin FBM + domain warp) ────────────────────────────────────
+function buildPlanetData(seed, scale, octaves, landThresh, warp, size=256){
+  const rand=mulberry32(seed);
+  const p=new Uint8Array(256);
+  for(let i=0;i<256;i++) p[i]=i;
+  for(let i=255;i>0;i--){ const j=Math.floor(rand()*(i+1)); [p[i],p[j]]=[p[j],p[i]]; }
+  const perm=new Uint8Array(512);
+  for(let i=0;i<512;i++) perm[i]=p[i&255];
+
+  const grad2=[[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];
+  const dot2=(g,x,y)=>g[0]*x+g[1]*y;
+  const fade=t=>t*t*t*(t*(t*6-15)+10);
+  const lerp=(a,b,t)=>a+t*(b-a);
+
+  function noise(x,y){
+    const X=Math.floor(x)&255, Y=Math.floor(y)&255;
+    const xf=x-Math.floor(x), yf=y-Math.floor(y);
+    const u=fade(xf), v=fade(yf);
+    const aa=perm[perm[X]+Y], ab=perm[perm[X]+Y+1], ba=perm[perm[X+1]+Y], bb=perm[perm[X+1]+Y+1];
+    return lerp(
+      lerp(dot2(grad2[aa&7],xf,yf), dot2(grad2[ba&7],xf-1,yf), u),
+      lerp(dot2(grad2[ab&7],xf,yf-1), dot2(grad2[bb&7],xf-1,yf-1), u), v);
+  }
+  function fbm(x,y,oct){ let v=0,a=0.5,f=1; for(let i=0;i<oct;i++){v+=a*noise(x*f,y*f);a*=.5;f*=2.1;} return v; }
+
+  const sc=scale*0.05;
+  const data=new Float32Array(size*size);
+  for(let j=0;j<size;j++){
+    for(let i=0;i<size;i++){
+      const u=(i/size)*2-1, v=(j/size)*2-1;
+      const r2=u*u+v*v;
+      if(r2>1){ data[j*size+i]=-1; continue; }
+      const z=Math.sqrt(1-r2);
+      const lon=Math.atan2(u,z), lat=Math.asin(v);
+      const wx=lon*2+warp*fbm(lon*sc+100, lat*sc+100, 3);
+      const wy=lat*2+warp*fbm(lon*sc+200, lat*sc+200, 3);
+      let n=fbm(wx*sc, wy*sc, octaves);
+      data[j*size+i]=(n+1)*0.5;
+    }
+  }
+  return {data, size};
+}
+
+// ── Build planet canvas image ─────────────────────────────────────────────────
+function buildPlanetImage(cloudMode){
+  const scale=gv('v-pl-scale'), octaves=Math.round(gv('v-pl-oct'));
+  const landThresh=gv('v-pl-thresh'), warp=gv('v-pl-warp');
+  const size=svgSize; // match output resolution — no upscale blur
+  const {data}=buildPlanetData(planetSeed, scale, octaves, landThresh, warp, size);
+
+  const rawC=document.createElement('canvas'); rawC.width=rawC.height=size;
+  const rawX=rawC.getContext('2d');
+  const img=rawX.createImageData(size,size);
+  for(let j=0;j<size;j++){
+    for(let i=0;i<size;i++){
+      const n=data[j*size+i], idx=(j*size+i)*4;
+      if(n<0){ img.data[idx+3]=0; continue; }
+      if(cloudMode){
+        // White clouds on transparent: land = white opaque, ocean = transparent
+        const isLand = n > landThresh;
+        img.data[idx]=255; img.data[idx+1]=255; img.data[idx+2]=255;
+        img.data[idx+3] = isLand ? 255 : 0;
+      } else {
+        const v=(n>landThresh)?0:255;
+        img.data[idx]=v; img.data[idx+1]=v; img.data[idx+2]=v; img.data[idx+3]=255;
+      }
+    }
+  }
+  rawX.putImageData(img,0,0);
+  return rawC.toDataURL('image/png');
+}
+
+// ── Build lens displacement map for SVG feDisplacementMap ─────────────────────
+function buildLensMap(amt, rPct){
+  const sz=256;
+  const c=document.createElement('canvas'); c.width=c.height=sz;
+  const ctx=c.getContext('2d');
+  const img=ctx.createImageData(sz,sz);
+  const cx=sz/2, cy=sz/2, R=sz*(rPct/100), k=(amt/100)*1.6;
+  for(let j=0;j<sz;j++){
+    for(let i=0;i<sz;i++){
+      const dx=(i-cx)/R, dy=(j-cy)/R, r2=dx*dx+dy*dy;
+      let dispX=0.5, dispY=0.5;
+      if(r2>0.00001&&r2<1){
+        const r=Math.sqrt(r2), fwd=r*(1+k*r2);
+        const shift=(fwd-r);
+        dispX=0.5+dx*shift*0.5;
+        dispY=0.5+dy*shift*0.5;
+      }
+      const idx=(j*sz+i)*4;
+      img.data[idx]  =Math.max(0,Math.min(255,dispX*255))|0;
+      img.data[idx+1]=Math.max(0,Math.min(255,dispY*255))|0;
+      img.data[idx+2]=128; img.data[idx+3]=255;
+    }
+  }
+  ctx.putImageData(img,0,0);
+  return c.toDataURL('image/png');
+}
+let _lensMapCache={amt:null,r:null,url:null};
+function getLensMap(amt,r){
+  if(_lensMapCache.amt!==amt||_lensMapCache.r!==r){
+    _lensMapCache={amt,r,url:buildLensMap(amt,r)};
+  }
+  return _lensMapCache.url;
+}
+
+// ── Shape helpers ──────────────────────────────────────────────────────────────
+function starPath(ir, or, n, rotDeg){
+  let d='';
+  for(let i=0;i<n*2;i++){
+    const r=i%2===0?or:ir;
+    const a=(i*180/n+rotDeg-90)*Math.PI/180;
+    d+=(i===0?'M':'L')+` ${r*Math.cos(a)} ${r*Math.sin(a)}`;
+  }
+  return d+' Z';
+}
+function diamond(cx,cy,sz){
+  if(sz<=0) return null;
+  return `M${cx} ${cy-sz} L${cx+sz*.55} ${cy} L${cx} ${cy+sz} L${cx-sz*.55} ${cy}Z`;
+}
+
+// ── Build SVG filter (lens → blur → threshold) ────────────────────────────────
+function buildBWFilter(id, blur, thresh, threshOn, lensOn, lensAmt, lensScale, lensR, niteFgColor){
+  const filt=mk('filter',{id, x:'-30%',y:'-30%',width:'160%',height:'160%',
+    'color-interpolation-filters':'sRGB',
+    primitiveUnits:'userSpaceOnUse'});
+
+  let lastResult='SourceGraphic';
+
+  // 1. Lens distortion FIRST
+  if(lensOn){
+    const mapUrl=getLensMap(lensAmt, lensR);
+    const feImg=mk('feImage',{href:mapUrl, result:'dmap',
+      x:'-50',y:'-50',width:'100',height:'100',
+      preserveAspectRatio:'none',
+      'image-rendering':'optimizeSpeed'});
+    filt.appendChild(feImg);
+    const scale=lensScale;
+    filt.appendChild(mk('feDisplacementMap',{
+      in:lastResult, in2:'dmap',
+      scale, xChannelSelector:'R', yChannelSelector:'G',
+      result:'distorted'
+    }));
+    lastResult='distorted';
+  }
+
+  // 2. Blur
+  filt.appendChild(mk('feGaussianBlur',{in:lastResult, stdDeviation:blur, result:'blurred'}));
+  lastResult='blurred';
+
+  // 3. Desaturate
+  filt.appendChild(mk('feColorMatrix',{in:lastResult, type:'saturate', values:'0', result:'gray'}));
+  lastResult='gray';
+
+  // 4. Composite blurred shapes over white — gives threshold a clean base.
+  // Shapes over white means grey edges threshold predictably; pure transparent
+  // regions stay white here but get cut away in step 6.
+  const flood=mk('feFlood',{'flood-color':'white','flood-opacity':'1',result:'white'});
+  filt.appendChild(flood);
+  filt.appendChild(mk('feComposite',{in:lastResult,in2:'white',operator:'over',result:'flatgray'}));
+  lastResult='flatgray';
+
+  // 5. Hard threshold
+  if(threshOn){
+    const t=thresh/255;
+    const vals=Array.from({length:256},(_,i)=>(i/255>=t)?1:0).join(' ');
+    const xfer=mk('feComponentTransfer',{in:lastResult, result:'threshed'});
+    ['R','G','B','A'].forEach(ch=>{
+      xfer.appendChild(mk('feFunc'+ch,{type:'discrete',tableValues:ch==='A'?'0 1':vals}));
+    });
+    filt.appendChild(xfer);
+    lastResult='threshed';
+  }
+
+  // 6. Recolor: paint shapes (black pixels) with niteFgColor, keep white transparent for bg
+  if(niteFgColor){
+    // Invert threshed: shapes become white (1), bg becomes black (0)
+    const inv=mk('feComponentTransfer',{in:lastResult,result:'invmask'});
+    ['R','G','B'].forEach(ch=>{
+      const f=document.createElementNS('http://www.w3.org/2000/svg','feFunc'+ch);
+      f.setAttribute('type','linear'); f.setAttribute('slope','-1'); f.setAttribute('intercept','1');
+      inv.appendChild(f);
+    });
+    filt.appendChild(inv);
+    // Use inverted as alpha channel — shapes=opaque, bg=transparent
+    filt.appendChild(mk('feComponentTransfer',{in:'invmask',result:'shapemask'}));
+    // Copy R channel to A: white areas of invmask (shapes) = alpha 1, black = alpha 0
+    // Use feColorMatrix to set alpha = luminance of invmask
+    filt.appendChild(mk('feColorMatrix',{in:'invmask',type:'matrix',
+      values:'0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.333 0.333 0.333 0 0',
+      result:'alphamask'}));
+    // Flood fg color, apply alpha mask
+    filt.appendChild(mk('feFlood',{'flood-color':niteFgColor,'flood-opacity':'1',result:'fgflood'}));
+    filt.appendChild(mk('feComposite',{in:'fgflood',in2:'alphamask',operator:'in',result:'recolored'}));
+    lastResult='recolored';
+  }
+
+  return filt;
+}
+
+// ── REDRAW ─────────────────────────────────────────────────────────────────────
+function redraw(skipHistory){
+  const svg=$('svg');
+  while(svg.firstChild) svg.removeChild(svg.firstChild);
+
+  const fg=fgColor, none='none';
+
+  // Shape filter params
+  const sfOn   = $('sf-on').checked;
+  const sfBlur = gv('v-sf-blur');
+  const sfThr  = gv('v-sf-thresh');
+  const sfLOn  = $('sf-lens-on').checked;
+  const sfLAmt = gv('v-sf-lens-amt');
+  const sfLScale = gv('v-sf-lens-scale');
+
+  // Planet params
+  const planetOn=$('planet-on').checked;
+  const planetOnly=planetOn && $('planet-only').checked;
+  const planetBlend=$('planet-blend').value;
+  const planetMerge=planetOn && $('planet-merge').checked;
+
+  const clipOn = $('clip-on').checked;
+  const clipR  = gv('v-clip-r');
+
+  const defs=mk('defs');
+
+  // Clip path
+  const cp=mk('clipPath',{id:'mc'}); cp.appendChild(mk('circle',{cx:0,cy:0,r:clipR})); defs.appendChild(cp);
+
+  // Shape filter — threshold always on; blur+threshold enabled by sfOn or planetMerge, lens by sfLOn
+  const isNite = !document.documentElement.classList.contains('light');
+  const niteSchemeColor = activeNiteScheme ? NITE_SCHEMES[activeNiteScheme].bg : '#f0e8d0';
+  const niteFgColor = isNite && activeNiteScheme ? NITE_SCHEMES[activeNiteScheme].fg : null;
+
+  const anyFilter = sfOn || sfLOn || planetMerge;
+  if(anyFilter) defs.appendChild(buildBWFilter('sfilt', sfBlur, sfThr, true, sfLOn, sfLAmt, sfLScale, clipR*2, niteFgColor));
+
+  // Invert filter — applied to a content group so the border ring is excluded
+  if(invertOn){
+    const inv=mk('filter',{id:'inv',x:'0%',y:'0%',width:'100%',height:'100%',colorInterpolationFilters:'sRGB'});
+    const xfer=document.createElementNS('http://www.w3.org/2000/svg','feComponentTransfer');
+    ['R','G','B'].forEach(ch=>{
+      const fc=document.createElementNS('http://www.w3.org/2000/svg','feFunc'+ch);
+      fc.setAttribute('type','linear'); fc.setAttribute('slope','-1'); fc.setAttribute('intercept','1');
+      xfer.appendChild(fc);
+    });
+    inv.appendChild(xfer);
+    defs.appendChild(inv);
+  }
+
+  svg.appendChild(defs);
+
+  // Content wrapper — invert applied here, leaving border ring outside
+  const contentG = mk('g', invertOn ? {filter:'url(#inv)'} : {});
+  svg.appendChild(contentG);
+
+  // Background — always fill the clipped circle interior so the circle reads
+  // cleanly against transparent canvas. In nite mode, use the scheme bg color.
+  if(clipOn){
+    const clipFill = isNite ? niteSchemeColor : (bgColor !== 'transparent' ? bgColor : 'white');
+    contentG.appendChild(mk('rect',{x:-50,y:-50,width:100,height:100,fill:clipFill,'clip-path':'url(#mc)'}));
+  }
+
+  // ── Shape layer ───────────────────────────────────────────────────────────
+  const gAttrs={};
+  if(clipOn) gAttrs['clip-path']='url(#mc)';
+  if(anyFilter) gAttrs['filter']='url(#sfilt)';
+  // In nite mode without a scheme fg, multiply blend lets bg show through white filter regions
+  if(isNite && anyFilter && !niteFgColor) gAttrs['style']='mix-blend-mode:multiply';
+  const g=mk('g',gAttrs);
+
+  const draw = anyFilter ? 'black' : (niteFgColor || fg);
+  // Shape filter rect must stay white for correct BW thresholding;
+  // moon cream is handled by the background layer above (outside filter group)
+  g.appendChild(mk('rect',{x:-55,y:-55,width:110,height:110,fill:'white'}));
+
+  // Zoom compensates for barrel distortion — content scales up with lens amount
+  // so the circle looks progressively more spherical at higher values
+  const lensZoom = sfLOn ? 1 + sfLScale / 300 * 0.65 : 1;
+  const gs = lensZoom !== 1 ? mk('g',{transform:`scale(${lensZoom.toFixed(4)})`}) : g;
+  if(lensZoom !== 1) g.appendChild(gs);
+  const gd = lensZoom !== 1 ? gs : g; // draw shapes into gd
+
+  // Outer Halo
+  if(secOn('outer halo')){
+    const r=gv('v-oh-r'),sw=gv('v-oh-sw'),fo=gv('v-oh-fo');
+    gd.appendChild(mk('circle',{cx:0,cy:0,r, fill:fo>0?draw:none,'fill-opacity':fo, stroke:sw>0?draw:none,'stroke-width':sw}));
+  }
+
+  // Parhelic circle
+  if(secOn('horizontal lines')){
+    const y=gv('v-pc-y'),sw=gv('v-pc-sw'),dash=gv('v-pc-dash'),dlen=gv('v-pc-dlen');
+    const drawLine=yy=>{
+      if(dash>0&&dlen>0){
+        // Draw two half-lines from x=0 outward so the dash pattern is
+        // always perfectly symmetrical — dashes start fresh from the centre.
+        const da=`${dlen} ${dash}`;
+        // Positive offset of dlen/2 puts the pattern start half a dash before x=0,
+        // so each half-line begins mid-dash. The two half-dashes meet at centre
+        // forming one full dash; all subsequent dashes and gaps are symmetric.
+        const off=dlen/2;
+        gd.appendChild(mk('line',{x1:0,y1:yy,x2:55,y2:yy,stroke:draw,'stroke-width':sw,'stroke-dasharray':da,'stroke-dashoffset':off}));
+        gd.appendChild(mk('line',{x1:0,y1:yy,x2:-55,y2:yy,stroke:draw,'stroke-width':sw,'stroke-dasharray':da,'stroke-dashoffset':off}));
+      } else {
+        gd.appendChild(mk('line',{x1:-55,y1:yy,x2:55,y2:yy,stroke:draw,'stroke-width':sw}));
+      }
+    };
+    drawLine(y);
+    if(Math.abs(y)>0.1) drawLine(-y);
+  }
+
+  // Circumzenithal Arc
+  if(secOn('circumzenithal')){
+    const r=gv('v-arc-r'), sp=gv('v-arc-sp'), sw=gv('v-arc-sw'), arcY=-gv('v-arc-y');
+    const sym=$('arc-sym').checked, flip=$('arc-flip').checked;
+    const half=sp/2*Math.PI/180;
+    const drawArc=(yOff, openUp)=>{
+      const sx=r*Math.sin(-half);
+      const ex=r*Math.sin(half);
+      let sy, ey;
+      if(openUp){
+        sy=yOff - r*Math.cos(-half);
+        ey=yOff - r*Math.cos(half);
+      } else {
+        sy=yOff + r*Math.cos(-half);
+        ey=yOff + r*Math.cos(half);
+      }
+      const large=sp>180?1:0;
+      const sweep=openUp?1:0;
+      gd.appendChild(mk('path',{
+        d:`M${sx} ${sy} A${r} ${r} 0 ${large} ${sweep} ${ex} ${ey}`,
+        fill:none, stroke:draw, 'stroke-width':sw, 'stroke-linecap':'round'
+      }));
+    };
+    if(sym){ drawArc(arcY, flip); drawArc(arcY, !flip); }
+    else { drawArc(arcY, flip); }
+  }
+
+  // Mysterious Rings — auto-paired arcs. Both arcs share identical X endpoints
+  // (determined only by r and sp), so their ends always meet regardless of Y offset.
+  // At sp≥180° the ends are at ±r on the X axis, creating the characteristic
+  // interlocking-circle look seen in the reference image.
+  if(secOn('mysterious')){
+    const r=gv('v-mr-r'), sp=gv('v-mr-sp'), sw=gv('v-mr-sw'), mrY=-gv('v-mr-y');
+    const drawMR=(yOff, flip)=>{
+      const half=sp/2*Math.PI/180;
+      const sx=r*Math.sin(-half), ex=r*Math.sin(half);
+      const sy=flip ? -yOff+r*Math.cos(-half) : yOff-r*Math.cos(-half);
+      const ey=flip ? -yOff+r*Math.cos(half)  : yOff-r*Math.cos(half);
+      gd.appendChild(mk('path',{
+        d:`M${sx} ${sy} A${r} ${r} 0 ${sp>180?1:0} 1 ${ex} ${ey}`,
+        fill:none, stroke:draw, 'stroke-width':sw, 'stroke-linecap':'round'
+      }));
+    };
+    drawMR(mrY, false);
+    if(Math.abs(mrY)>0.1) drawMR(-mrY, true);
+  }
+
+  // Inner Halo
+  if(secOn('inner halo')){
+    const r=gv('v-ih-r'),sw=gv('v-ih-sw'),fo=gv('v-ih-fo');
+    gd.appendChild(mk('circle',{cx:0,cy:0,r, fill:fo>0?draw:none,'fill-opacity':fo, stroke:sw>0?draw:none,'stroke-width':sw}));
+  }
+
+  // Diamond Cross
+  if(secOn('diamond cross')){
+    const h=gv('v-dc-h'),vv=gv('v-dc-v'),lw=gv('v-dc-w'),ds=gv('v-dc-ds'),rot=gv('v-dc-rot');
+    const gr=mk('g',{transform:`rotate(${rot})`});
+    if(h>0) gr.appendChild(mk('line',{x1:-h,y1:0,x2:h,y2:0,stroke:draw,'stroke-width':lw}));
+    if(vv>0) gr.appendChild(mk('line',{x1:0,y1:-vv,x2:0,y2:vv,stroke:draw,'stroke-width':lw}));
+    if(ds>0){
+      const tips=[[0,0]];
+      if(h>0){tips.push([-h,0],[h,0]);}
+      if(vv>0){tips.push([0,-vv],[0,vv]);}
+      for(const[px,py]of tips){ const d=diamond(px,py,ds); if(d) gr.appendChild(mk('path',{d,fill:draw,stroke:none})); }
+    }
+    gd.appendChild(gr);
+  }
+
+  // Parhelia
+  if(secOn('parhelia')){
+    const off=gv('v-ph-off'),sz2=gv('v-ph-sz'),el=gv('v-ph-el'),ct=Math.max(1,Math.round(gv('v-ph-ct')));
+    const phFlip=$('ph-flip').checked;
+    for(let i=0;i<ct;i++){
+      const angle=(i/ct)*360, rad=(angle-90)*Math.PI/180;
+      const px=off*Math.cos(rad), py=(phFlip?-1:1)*off*Math.sin(rad);
+      gd.appendChild(mk('ellipse',{cx:px,cy:py,rx:sz2*el,ry:sz2,transform:`rotate(${phFlip?-angle:angle},${px},${py})`,fill:draw,stroke:none}));
+    }
+  }
+
+  // Starburst
+  if(secOn('starburst')){
+    const sp=Math.max(2,Math.round(gv('v-sb-sp'))), ir=gv('v-sb-ir'), or=gv('v-sb-or'), rot=gv('v-sb-rot');
+    const sbFlip=$('sb-flip').checked;
+    const path=mk('path',{d:starPath(ir,or,sp,rot),fill:draw,stroke:none});
+    if(sbFlip) path.setAttribute('transform','scale(1,-1)');
+    gd.appendChild(path);
+  }
+
+  // When merging planet into filter, embed it inside the shape group (before filter runs)
+  if(planetMerge && planetOn){
+    const cloudMode = activeNiteScheme === 'thera';
+    const planetImg=buildPlanetImage(cloudMode);
+    const dim=clipR*2;
+    const plRot=gv('v-pl-rot');
+    const mergeEl=mk('image',{href:planetImg, x:-clipR, y:-clipR, width:dim, height:dim,
+      preserveAspectRatio:'xMidYMid meet',
+      style:`mix-blend-mode:${planetBlend}`,
+      transform:plRot?`rotate(${plRot})`:''}); 
+    g.appendChild(mergeEl);
+  }
+
+  if(!planetOnly) contentG.appendChild(g);
+
+  // ── Planet layer (on top of filtered shapes, skipped when merging) ────────
+  if(planetOn && !planetMerge){
+    const cloudMode = activeNiteScheme === 'thera';
+    const planetImg=buildPlanetImage(cloudMode);
+    const dim=clipR*2;
+    const plRot=gv('v-pl-rot');
+    const pGrp=mk('g',{'style':`mix-blend-mode:${planetBlend}`});
+    if(clipOn) pGrp.setAttribute('clip-path','url(#mc)');
+    const imgEl=mk('image',{href:planetImg, x:-clipR, y:-clipR, width:dim, height:dim,
+      preserveAspectRatio:'xMidYMid meet',
+      transform:plRot?`rotate(${plRot})`:''}); 
+    pGrp.appendChild(imgEl);
+    contentG.appendChild(pGrp);
+  }
+
+  // Clip border
+  if(clipOn&&$('clip-border').checked){
+    const ringColor = (activeBg==='#000000') ? (isNite ? niteSchemeColor : 'white') : 'black';
+    svg.appendChild(mk('circle',{cx:0,cy:0,r:clipR,fill:none,stroke:ringColor,'stroke-width':gv('v-clip-bw')}));
+  }
+
+  if(!skipHistory) scheduleUndo();
+}
+
+// ── Reroll planet ──────────────────────────────────────────────────────────────
+function rerollPlanet(){ planetSeed=Math.random()*99999|0; redraw(); }
+
+// ── Randomiser ─────────────────────────────────────────────────────────────────
+const rnd=(a,b,s)=>{ const v=a+Math.random()*(b-a); return s?+(Math.round(v/s)*s):v; };
+const coin=(p=.5)=>Math.random()<p;
+function setS(id,val){ const e=$(id); if(!e)return; e.value=val; const r=e.closest('.sr')?.querySelector('input[type=range]'); if(r) r.value=val;
+  // Sync XY pad if this param belongs to one
+  for(const [padId, cfg] of Object.entries(XY_PADS)){
+    if(cfg.xId === id || cfg.yId === id) xyUpdateDot(padId);
+  }
+}
+function setT(frag,v){
+  const cb=secCB(frag);
+  if(!cb) return;
+  cb.checked=v;
+  const btn=cb.closest('.sec-hd');
+  if(btn){
+    btn.classList.toggle('on',v);
+    const body=btn.closest('.sec').querySelector('.sec-body');
+    if(body) body.style.height=v?'auto':'0px';
+  }
+}
+
+function randomize(){
+  $('flash').classList.add('on'); setTimeout(()=>$('flash').classList.remove('on'),55);
+  $('rand').classList.add('spin'); setTimeout(()=>$('rand').classList.remove('spin'),340);
+
+  $('sf-lens-on').checked=coin(.3);
+  setS('v-sf-lens-amt',rnd(-180,180,1));
+  setS('v-sf-lens-scale',rnd(10,200,1));
+
+  const pOn=coin(.3);
+  $('planet-on').checked=pOn;
+  if(pOn) planetSeed=Math.random()*99999|0;
+  setS('v-pl-scale',rnd(.8,8,.1)); setS('v-pl-oct',rnd(2,7,1));
+  setS('v-pl-thresh',rnd(.2,.75,.01)); setS('v-pl-warp',rnd(-1.5,1.5,.05));
+
+  setT('outer halo',coin(.82)); setS('v-oh-r',rnd(22,48,.5)); setS('v-oh-sw',rnd(.5,10,.5)); setS('v-oh-fo',rnd(0,1,.05));
+  setT('inner halo',coin(.75)); setS('v-ih-r',rnd(5,40,.5)); setS('v-ih-sw',rnd(0,7,.5)); setS('v-ih-fo',rnd(0,1,.05));
+  setT('parhelia',coin(.7)); setS('v-ph-off',rnd(8,48,.5)); setS('v-ph-sz',rnd(.5,16,.5)); setS('v-ph-el',rnd(1,5,.1)); setS('v-ph-ct',rnd(1,12,1));
+  setT('diamond cross',coin(.65)); setS('v-dc-h',rnd(0,49,1)); setS('v-dc-v',rnd(0,49,1)); setS('v-dc-w',rnd(.2,7,.2)); setS('v-dc-ds',rnd(0,14,.5)); setS('v-dc-rot',rnd(0,89,1));
+  setT('starburst',coin(.8)); setS('v-sb-sp',rnd(2,16,2)*2); setS('v-sb-ir',rnd(.2,16,.5)); setS('v-sb-or',rnd(2,42,.5)); setS('v-sb-rot',rnd(0,90,.5));
+  setT('circumzenithal',coin(.4)); $('arc-sym').checked=coin(.5); $('arc-flip').checked=coin(.5); setS('v-arc-r',rnd(15,48,.5)); setS('v-arc-sp',rnd(15,200,5)); setS('v-arc-sw',rnd(.5,9,.5)); setS('v-arc-y',rnd(-10,40,1));
+  setT('mysterious',coin(.3)); setS('v-mr-r',rnd(15,48,.5)); setS('v-mr-sp',rnd(15,200,5)); setS('v-mr-sw',rnd(.5,9,.5)); setS('v-mr-y',rnd(-40,40,1));
+  setT('horizontal lines',coin(.35)); setS('v-pc-y',rnd(0,35,1)); setS('v-pc-sw',rnd(.5,5,.5)); setS('v-pc-dash',rnd(0,8,.5)); setS('v-pc-dlen',rnd(.5,8,.5));
+  $('clip-on').checked=coin(.88); setS('v-clip-r',rnd(26,49,.5)); $('clip-border').checked=coin(.72); setS('v-clip-bw',rnd(.5,6,.5));
+  redraw();
+}
+
+// ── Presets ─────────────────────────────────────────────────────────────────────
+const PRESETS={
+  sundog:{
+    sf:{on:false,blur:3,t:130,lon:false,la:40},
+    pf:{lon:false,la:45},
+    pl:{on:false,sc:3,oct:4,th:.45,warp:0},
+    oh:{on:true,r:40,sw:2,fo:0},ih:{on:true,r:22,sw:1.5,fo:0},
+    ph:{on:true,off:40,sz:7,el:2,ct:2},
+    dc:{on:true,h:48,v:48,w:1.5,ds:5,rot:0},
+    sb:{on:true,sp:8,ir:2.5,or:10,rot:0},
+    arc:{on:false,sym:false,flip:false,r:38,sp:70,sw:3,y:10},
+    pc:{on:false,y:20,sw:1.5,d:3,dl:4},
+    mr:{on:false,r:38,sp:180,sw:2,y:-15},
+    cl:{on:true,r:48,border:true,bw:1.5}},
+  minimal:{
+    sf:{on:false,blur:3,t:130,lon:false,la:40},
+    pf:{lon:false,la:45},
+    pl:{on:false,sc:3,oct:4,th:.45,warp:.4},
+    oh:{on:true,r:43,sw:1.5,fo:0},ih:{on:false,r:20,sw:0,fo:0},
+    ph:{on:true,off:43,sz:3,el:1.5,ct:2},
+    dc:{on:false,h:43,v:0,w:1,ds:0,rot:0},
+    sb:{on:true,sp:4,ir:1,or:5.5,rot:0},
+    arc:{on:false,sym:false,r:38,sp:70,sw:3,y:10},
+    pc:{on:false,y:0,sw:1.5,d:0,dl:2},
+    mr:{on:false,r:38,sp:70,sw:3,y:-10},
+    cl:{on:true,r:48,border:true,bw:1.5}},
+  halo:{
+    sf:{on:false,blur:3,t:130,lon:false,la:40},
+    pf:{lon:false,la:45},
+    pl:{on:false,sc:3,oct:4,th:.45,warp:.4},
+    oh:{on:true,r:42,sw:4,fo:0},ih:{on:true,r:24,sw:2.5,fo:1},
+    ph:{on:true,off:40,sz:6.5,el:1.7,ct:2},
+    dc:{on:true,h:48,v:48,w:1.2,ds:4.5,rot:0},
+    sb:{on:true,sp:8,ir:2.5,or:10,rot:22.5},
+    arc:{on:true,sym:true,r:38,sp:70,sw:3,y:10},
+    pc:{on:true,y:0,sw:1.5,d:0,dl:2},
+    mr:{on:false,r:38,sp:70,sw:3,y:-10},
+    cl:{on:true,r:48,border:true,bw:2}},
+  starburst:{
+    sf:{on:false,blur:3,t:130,lon:false,la:40},
+    pf:{lon:false,la:45},
+    pl:{on:false,sc:3,oct:4,th:.45,warp:.4},
+    oh:{on:true,r:44,sw:2,fo:0},ih:{on:true,r:20,sw:0,fo:1},
+    ph:{on:false,off:40,sz:2,el:1,ct:2},
+    dc:{on:true,h:44,v:44,w:.8,ds:2,rot:0},
+    sb:{on:true,sp:16,ir:1.5,or:18,rot:11.25},
+    arc:{on:false,sym:false,r:38,sp:70,sw:3,y:10},
+    pc:{on:false,y:0,sw:1,d:0,dl:2},
+    mr:{on:false,r:38,sp:70,sw:3,y:-10},
+    cl:{on:true,r:48,border:true,bw:1.5}},
+  compass:{
+    sf:{on:false,blur:3,t:130,lon:false,la:40},
+    pf:{lon:false,la:45},
+    pl:{on:false,sc:3,oct:4,th:.45,warp:.4},
+    oh:{on:true,r:44,sw:1.5,fo:0},ih:{on:true,r:18,sw:0,fo:1},
+    ph:{on:true,off:44,sz:8,el:1,ct:4},
+    dc:{on:true,h:44,v:44,w:2,ds:6,rot:0},
+    sb:{on:true,sp:4,ir:3,or:14,rot:45},
+    arc:{on:false,sym:false,r:38,sp:70,sw:3,y:10},
+    pc:{on:false,y:0,sw:1,d:0,dl:2},
+    mr:{on:false,r:38,sp:70,sw:3,y:-10},
+    cl:{on:true,r:48,border:true,bw:2}},
+  corona:{
+    sf:{on:false,blur:3,t:130,lon:false,la:40},
+    pf:{lon:false,la:45},
+    pl:{on:false,sc:3,oct:4,th:.45,warp:.4},
+    oh:{on:true,r:46,sw:1,fo:.15},ih:{on:true,r:30,sw:1,fo:.8},
+    ph:{on:false,off:40,sz:5,el:1,ct:2},
+    dc:{on:false,h:46,v:46,w:.8,ds:3,rot:0},
+    sb:{on:true,sp:24,ir:28,or:46,rot:0},
+    arc:{on:false,sym:false,r:38,sp:70,sw:3,y:10},
+    pc:{on:false,y:0,sw:1,d:0,dl:2},
+    mr:{on:false,r:38,sp:70,sw:3,y:-10},
+    cl:{on:true,r:48,border:true,bw:1}},
+  inkblot:{
+    sf:{on:true,blur:7,t:155,lon:false,la:40},
+    pf:{lon:false,la:45},
+    pl:{on:false,sc:3,oct:4,th:.45,warp:.4},
+    oh:{on:true,r:42,sw:8,fo:.6},ih:{on:true,r:22,sw:5,fo:1},
+    ph:{on:true,off:38,sz:12,el:1.4,ct:4},
+    dc:{on:false,h:40,v:40,w:3,ds:8,rot:0},
+    sb:{on:true,sp:6,ir:3,or:18,rot:15},
+    arc:{on:false,sym:false,r:38,sp:70,sw:3,y:10},
+    pc:{on:false,y:0,sw:2,d:0,dl:2},
+    mr:{on:false,r:38,sp:70,sw:3,y:-10},
+    cl:{on:true,r:46,border:true,bw:3}},
+  ghost:{
+    sf:{on:true,blur:5.5,t:102,lon:true,la:35},
+    pf:{lon:false,la:45},
+    pl:{on:false,sc:3,oct:4,th:.45,warp:.4},
+    oh:{on:true,r:44,sw:6,fo:.3},ih:{on:true,r:26,sw:4,fo:.9},
+    ph:{on:true,off:42,sz:9,el:2.2,ct:2},
+    dc:{on:true,h:44,v:44,w:3,ds:7,rot:22},
+    sb:{on:true,sp:12,ir:2,or:22,rot:7.5},
+    arc:{on:false,sym:false,r:38,sp:90,sw:5,y:15},
+    pc:{on:false,y:0,sw:2,d:0,dl:2},
+    mr:{on:false,r:38,sp:70,sw:3,y:-10},
+    cl:{on:true,r:47,border:true,bw:4}},
+  planet:{
+    sf:{on:true,blur:2,t:140,lon:false,la:40},
+    pf:{lon:true,la:45},
+    pl:{on:true,sc:3.5,oct:5,th:.42,warp:0},
+    oh:{on:true,r:45,sw:2,fo:0},ih:{on:false,r:20,sw:0,fo:0},
+    ph:{on:false,off:40,sz:5,el:1,ct:2},
+    dc:{on:false,h:45,v:45,w:1,ds:3,rot:0},
+    sb:{on:false,sp:8,ir:2.5,or:10,rot:22.5},
+    arc:{on:false,sym:false,r:38,sp:70,sw:3,y:10},
+    pc:{on:false,y:0,sw:1,d:0,dl:2},
+    mr:{on:false,r:38,sp:70,sw:3,y:-10},
+    cl:{on:true,r:46,border:true,bw:3}}
+};
+
+function ap(name, btn){
+  const p=PRESETS[name]; if(!p) return;
+  // Highlight active preset button
+  document.querySelectorAll('.pb').forEach(b=>b.classList.remove('active-preset'));
+  if(btn) btn.classList.add('active-preset');
+  // Shape filter
+  $('sf-on').checked=p.sf.on; $('sf-lens-on').checked=p.sf.lon;
+  setS('v-sf-blur',p.sf.blur); setS('v-sf-thresh',p.sf.t); setS('v-sf-lens-amt',p.sf.la); setS('v-sf-lens-scale', p.sf.ls ?? 48);
+  syncFgHead('bt'); syncFgHead('ln'); xyUpdateDot('xy-ln');
+  syncFgHead('bt'); syncFgHead('ln');
+  // Planet texture
+  $('planet-on').checked=p.pl.on;
+  setS('v-pl-scale',p.pl.sc); setS('v-pl-oct',p.pl.oct); setS('v-pl-thresh',p.pl.th); setS('v-pl-warp',p.pl.warp);
+  // Shapes
+  setT('outer halo',p.oh.on); setS('v-oh-r',p.oh.r); setS('v-oh-sw',p.oh.sw); setS('v-oh-fo',p.oh.fo);
+  setT('inner halo',p.ih.on); setS('v-ih-r',p.ih.r); setS('v-ih-sw',p.ih.sw); setS('v-ih-fo',p.ih.fo);
+  setT('parhelia',p.ph.on); setS('v-ph-off',p.ph.off); setS('v-ph-sz',p.ph.sz); setS('v-ph-el',p.ph.el); setS('v-ph-ct',p.ph.ct);
+  setT('diamond cross',p.dc.on); setS('v-dc-h',p.dc.h); setS('v-dc-v',p.dc.v); setS('v-dc-w',p.dc.w); setS('v-dc-ds',p.dc.ds); setS('v-dc-rot',p.dc.rot);
+  setT('starburst',p.sb.on); setS('v-sb-sp',p.sb.sp); setS('v-sb-ir',p.sb.ir); setS('v-sb-or',p.sb.or); setS('v-sb-rot',p.sb.rot);
+  setT('circumzenithal',p.arc.on); $('arc-sym').checked=p.arc.sym; $('arc-flip').checked=p.arc.flip||false; setS('v-arc-r',p.arc.r); setS('v-arc-sp',p.arc.sp); setS('v-arc-sw',p.arc.sw); setS('v-arc-y',p.arc.y);
+  setT('horizontal lines',p.pc.on); setS('v-pc-y',p.pc.y); setS('v-pc-sw',p.pc.sw); setS('v-pc-dash',p.pc.d); setS('v-pc-dlen',p.pc.dl);
+  setT('mysterious',p.mr.on); setS('v-mr-r',p.mr.r); setS('v-mr-sp',p.mr.sp); setS('v-mr-sw',p.mr.sw); setS('v-mr-y',p.mr.y);
+  $('clip-on').checked=p.cl.on; setS('v-clip-r',p.cl.r); $('clip-border').checked=p.cl.border; setS('v-clip-bw',p.cl.bw);
+  redraw();
+}
+
+// ── Export ─────────────────────────────────────────────────────────────────────
+function exportSuffix(){ return (activeNiteScheme ? '-'+activeNiteScheme : '') + (exportSize !== 1000 ? '-'+exportSize : ''); }
+function exportSVG(){
+  const svgEl = $('svg');
+  const origW = svgEl.getAttribute('width'), origH = svgEl.getAttribute('height');
+  svgEl.setAttribute('width', exportSize); svgEl.setAttribute('height', exportSize);
+  const src='<?xml version="1.0" standalone="no"?>\n'+new XMLSerializer().serializeToString(svgEl);
+  svgEl.setAttribute('width', origW); svgEl.setAttribute('height', origH);
+  const a=document.createElement('a'); a.href='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src); a.download='sun-dog-toy'+exportSuffix()+'.svg'; a.click();
+}
+function exportPNG(){
+  const svgEl = $('svg');
+  const origW = svgEl.getAttribute('width'), origH = svgEl.getAttribute('height');
+  svgEl.setAttribute('width', exportSize); svgEl.setAttribute('height', exportSize);
+  const src=new XMLSerializer().serializeToString(svgEl);
+  svgEl.setAttribute('width', origW); svgEl.setAttribute('height', origH);
+  const url=URL.createObjectURL(new Blob([src],{type:'image/svg+xml;charset=utf-8'}));
+  const img=new Image();
+  img.onload=()=>{
+    const c=document.createElement('canvas'); c.width=exportSize; c.height=exportSize;
+    const ctx=c.getContext('2d');
+    if(currentMode!=='tr'){ ctx.fillStyle=bgColor; ctx.fillRect(0,0,exportSize,exportSize); }
+    ctx.drawImage(img,0,0,exportSize,exportSize);
+    URL.revokeObjectURL(url);
+    const a=document.createElement('a'); a.href=c.toDataURL('image/png'); a.download='sun-dog-toy'+exportSuffix()+'.png'; a.click();
+  };
+  img.src=url;
+}
+
+function syncPlanetControls(){
+  const on=$('planet-on').checked;
+  ['planet-only-row','planet-merge-row','planet-blend-row'].forEach(id=>{
+    const el=$(id);
+    el.style.opacity=on?'1':'0.35';
+    el.style.pointerEvents=on?'':'none';
+  });
+}
+
+
+// ── Save Bank & Animation ──────────────────────────────────────────────────────
+let _daySnapshots  = [];   // snapshot bank for day mode
+let _niteSnapshots = [];   // snapshot bank for nite mode
+let snapCount = 0;
+function isNiteNow(){ return !document.documentElement.classList.contains('light'); }
+// snapshots always points at the active bank
+Object.defineProperty(window, 'snapshots', {
+  get(){ return isNiteNow() ? _niteSnapshots : _daySnapshots; },
+  set(v){ if(isNiteNow()) _niteSnapshots = v; else _daySnapshots = v; }
+});
+let animTimer  = null;
+let previewRunning = false;
+
+// ── State capture / apply ──────────────────────────────────────────────────────
+function captureState(){
+  const s = {};
+  // All number inputs that have an id
+  document.querySelectorAll('.sv[id]').forEach(el=>{
+    s[el.id] = parseFloat(el.value);
+  });
+  // Hidden inputs used by XY pads
+  for(const cfg of Object.values(XY_PADS)){
+    const ex=$(cfg.xId), ey=$(cfg.yId);
+    if(ex) s[cfg.xId] = parseFloat(ex.value);
+    if(ey) s[cfg.yId] = parseFloat(ey.value);
+  }
+  // Checkboxes
+  ['clip-on','clip-border','sf-on','sf-lens-on',
+   'planet-on','planet-only','planet-merge',
+   'arc-flip','arc-sym','ph-flip','sb-flip'].forEach(id=>{
+    const el = $(id); if(el) s[id] = el.checked;
+  });
+  // Section on/off checkboxes (inside .sec-hd)
+  document.querySelectorAll('.sec-hd input[type=checkbox]').forEach(cb=>{
+    const sec = cb.closest('.sec');
+    if(sec && sec.id) s['sec-cb:'+sec.id] = cb.checked;
+    else {
+      // use position index as key
+      const idx = [...document.querySelectorAll('.sec-hd input[type=checkbox]')].indexOf(cb);
+      s['sec-cb-idx:'+idx] = cb.checked;
+    }
+  });
+  // Select dropdowns
+  const pbEl = $('planet-blend');
+  if(pbEl) s['planet-blend'] = pbEl.value;
+  s._seed = planetSeed;
+  s._niteScheme = activeNiteScheme;
+  return s;
+}
+
+function applyState(s, lockScheme){
+  Object.entries(s).forEach(([key,val])=>{
+    if(key.startsWith('_')) return;
+    if(key.startsWith('sec-cb:') || key.startsWith('sec-cb-idx:')) return;
+    const el = $(key);
+    if(!el) return;
+    if(typeof val === 'boolean'){
+      el.checked = val;
+      // Sync sec-hd on/open if this is a section checkbox
+      const hd = el.closest('.sec-hd');
+      if(hd){
+        hd.classList.toggle('on', val);
+        hd.classList.toggle('open', val);
+        const body = hd.nextElementSibling;
+        if(body && body.classList.contains('sec-body')){
+          body.style.height = val ? 'auto' : '0px';
+        }
+      }
+    } else {
+      el.value = val;
+      const row = el.closest('.sr');
+      if(row){ const r=row.querySelector('input[type=range]'); if(r) r.value=val; }
+    }
+  });
+  if(s._seed !== undefined) planetSeed = s._seed;
+  // Restore nite scheme only when in nite mode
+  const isNiteMode = !document.documentElement.classList.contains('light');
+  if(isNiteMode && lockScheme !== undefined){
+    // Animation lock — hold the scheme fixed
+    if(lockScheme && lockScheme !== activeNiteScheme) toggleNiteBg(lockScheme);
+    else if(lockScheme){ const sc=NITE_SCHEMES[lockScheme]; if(sc) fgColor=sc.fg; }
+  } else if(isNiteMode && s._niteScheme && s._niteScheme !== activeNiteScheme){
+    // Recall — restore saved scheme
+    toggleNiteBg(s._niteScheme);
+  }
+  // Sync XY dots to whatever values were just applied
+  Object.keys(XY_PADS).forEach(xyUpdateDot);
+  srSyncAll();
+}
+
+// ── Tweening ───────────────────────────────────────────────────────────────────
+function easeInOut(t){ return t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2; }
+
+function tweenStates(a, b, t){
+  const out = {};
+  const keys = new Set([...Object.keys(a),...Object.keys(b)]);
+  keys.forEach(k=>{
+    if(k.startsWith('_')){ out[k]=a[k]; return; }
+    const av=a[k], bv=b[k];
+    if(typeof av==='boolean'||typeof bv==='boolean') out[k] = t<0.5 ? av : bv;
+    else out[k] = (av??0) + ((bv??0)-(av??0))*t;
+  });
+  return out;
+}
+
+function buildAnimFrames(){
+  const kf = snapshots.filter(s=>s.selected);
+  if(kf.length < 2) return [];
+  const n = Math.max(1, parseInt($('anim-tween').value)||8);
+  const frames = [];
+  for(let i=0; i<kf.length; i++){
+    const a = kf[i].state;
+    const b = kf[(i+1)%kf.length].state;
+    for(let j=0; j<n; j++){
+      frames.push(tweenStates(a, b, easeInOut(j/n)));
+    }
+  }
+  return frames;
+}
+
+// ── Preview ────────────────────────────────────────────────────────────────────
+function togglePreview(){
+  if(previewRunning){ stopPreview(); return; }
+  const kf = snapshots.filter(s=>s.selected);
+  if(kf.length < 2){ alert('Select 2+ snapshots to preview'); return; }
+  previewRunning = true;
+  const btn = $('anim-preview-btn');
+  btn.textContent = '■ Stop';
+  btn.classList.add('active');
+
+  const frames = buildAnimFrames();
+  let fi = 0;
+  const fps = Math.max(1, parseInt($('anim-fps').value)||12);
+  const isNite = !document.documentElement.classList.contains('light');
+  const lockedScheme = isNite ? activeNiteScheme : undefined;
+
+  const tick = ()=>{
+    if(!previewRunning) return;
+    applyState(frames[fi], lockedScheme);
+    redraw();
+    fi = (fi+1) % frames.length;
+    animTimer = setTimeout(tick, 1000/fps);
+  };
+  tick();
+}
+
+function stopPreview(){
+  previewRunning = false;
+  clearTimeout(animTimer);
+  const btn = $('anim-preview-btn');
+  btn.textContent = '▶ Preview';
+  btn.classList.remove('active');
+  redraw();
+}
+
+// ── GIF Export ─────────────────────────────────────────────────────────────────
+function exportGIF(){
+  const kf = snapshots.filter(s=>s.selected);
+  if(kf.length < 2){ alert('Select 2+ snapshots to export'); return; }
+  stopPreview();
+
+  const frames  = buildAnimFrames();
+  const fps     = Math.max(1, parseInt($('anim-fps').value)||12);
+  const delay   = Math.round(100/fps);   // centiseconds
+  const gifSize = Math.min(svgSize, 320); // cap for perf
+  const prog    = $('anim-progress');
+  const isNite  = !document.documentElement.classList.contains('light');
+  const lockedScheme = isNite ? activeNiteScheme : undefined;
+  prog.style.display = 'block';
+  $('anim-gif-btn').disabled = true;
+
+  const pixelFrames = [];
+  let fi = 0;
+
+  const renderOne = ()=>{
+    if(fi >= frames.length){
+      prog.textContent = 'Encoding GIF…';
+      setTimeout(()=>{
+        try {
+          const gifBytes = buildGIF(pixelFrames, gifSize, gifSize, delay);
+          const blob = new Blob([gifBytes], {type:'image/gif'});
+          const url  = URL.createObjectURL(blob);
+          const a    = document.createElement('a');
+          a.href = url; a.download = 'sun-dog-toy'+exportSuffix()+'-anim.gif'; a.click();
+          URL.revokeObjectURL(url);
+          prog.textContent = '✓ Done';
+          setTimeout(()=>{ prog.style.display='none'; }, 2000);
+        } catch(e){
+          prog.textContent = 'Error: '+e.message;
+        }
+        $('anim-gif-btn').disabled = false;
+        redraw();
+      }, 30);
+      return;
+    }
+    prog.textContent = `Rendering frame ${fi+1} / ${frames.length}…`;
+    applyState(frames[fi], lockedScheme);
+    redraw();
+
+    const svgEl  = $('svg');
+    const svgSrc = new XMLSerializer().serializeToString(svgEl);
+    const url    = URL.createObjectURL(new Blob([svgSrc],{type:'image/svg+xml'}));
+    const img    = new Image();
+    img.onload = ()=>{
+      const c   = document.createElement('canvas');
+      c.width   = gifSize; c.height = gifSize;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = (currentMode==='wb') ? 'black' : 'white';
+      ctx.fillRect(0,0,gifSize,gifSize);
+      ctx.drawImage(img, 0,0, gifSize, gifSize);
+      URL.revokeObjectURL(url);
+      pixelFrames.push(ctx.getImageData(0,0,gifSize,gifSize));
+      fi++;
+      setTimeout(renderOne, 0);
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); fi++; setTimeout(renderOne,0); };
+    img.src = url;
+  };
+  renderOne();
+}
+
+// ── Pure-JS GIF encoder ────────────────────────────────────────────────────────
+function buildGIF(frames, w, h, delay){
+  const out = [];
+  const wb  = b  => out.push(b & 0xff);
+  const ws  = v  => { wb(v); wb(v>>8); };
+  const wba = a  => a.forEach(wb);
+  const wStr= s  => { for(let i=0;i<s.length;i++) wb(s.charCodeAt(i)); };
+
+  // Build global palette from all frames combined (sample subset of pixels)
+  const allPx = [];
+  frames.forEach(f=>{
+    const d=f.data, step=Math.max(1,(d.length/4/800)|0);
+    for(let i=0;i<d.length;i+=4*step) allPx.push([d[i],d[i+1],d[i+2]]);
+  });
+  const palette = medianCut256(allPx);   // Uint8Array[768]
+
+  // Header
+  wStr('GIF89a');
+  ws(w); ws(h);
+  wb(0xf7);   // GCT present, 256 colours
+  wb(0);      // background index
+  wb(0);      // pixel aspect
+  for(let i=0;i<256;i++) wba([palette[i*3], palette[i*3+1], palette[i*3+2]]);
+
+  // Netscape loop extension (loop forever)
+  wba([0x21,0xff,0x0b]);
+  wStr('NETSCAPE2.0');
+  wba([0x03,0x01,0x00,0x00,0x00]);
+
+  frames.forEach(frame=>{
+    // Graphic Control Extension
+    wba([0x21,0xf9,0x04,0x00]);
+    ws(delay);
+    wb(0); wb(0x00);
+
+    // Image Descriptor
+    wb(0x2c); ws(0); ws(0); ws(w); ws(h); wb(0x00);
+
+    // Quantise & LZW
+    const idx = quantise(frame, palette);
+    const lzw = lzwCompress(idx, 8);
+    wb(8);
+    for(let i=0;i<lzw.length;){
+      const n = Math.min(255, lzw.length-i);
+      wb(n);
+      for(let j=0;j<n;j++) wb(lzw[i++]);
+    }
+    wb(0);
+  });
+
+  wb(0x3b);
+  return new Uint8Array(out);
+}
+
+function medianCut256(pixels){
+  let buckets = [pixels.slice()];
+  while(buckets.length < 256){
+    buckets.sort((a,b)=>bRange(b)-bRange(a));
+    const big = buckets.shift();
+    if(!big || big.length<=1){ buckets.push(big||[]); break; }
+    const ch = widestCh(big);
+    big.sort((a,b)=>a[ch]-b[ch]);
+    const m = big.length>>1;
+    buckets.push(big.slice(0,m), big.slice(m));
+  }
+  const pal = new Uint8Array(768);
+  for(let i=0;i<256;i++){
+    const b = buckets[i%buckets.length];
+    if(!b||!b.length){ pal[i*3]=pal[i*3+1]=pal[i*3+2]=i; continue; }
+    let r=0,g=0,bl=0;
+    b.forEach(p=>{ r+=p[0]; g+=p[1]; bl+=p[2]; });
+    pal[i*3]=r/b.length|0; pal[i*3+1]=g/b.length|0; pal[i*3+2]=bl/b.length|0;
+  }
+  return pal;
+}
+
+function bRange(b){
+  if(!b||!b.length) return 0;
+  let mn=[255,255,255],mx=[0,0,0];
+  b.forEach(p=>{ for(let c=0;c<3;c++){ mn[c]=Math.min(mn[c],p[c]); mx[c]=Math.max(mx[c],p[c]); }});
+  return Math.max(mx[0]-mn[0], mx[1]-mn[1], mx[2]-mn[2]);
+}
+
+function widestCh(b){
+  let mn=[255,255,255],mx=[0,0,0];
+  b.forEach(p=>{ for(let c=0;c<3;c++){ mn[c]=Math.min(mn[c],p[c]); mx[c]=Math.max(mx[c],p[c]); }});
+  const d=[mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2]];
+  return d[0]>=d[1]&&d[0]>=d[2]?0:d[1]>=d[2]?1:2;
+}
+
+function quantise(imgData, pal){
+  const d=imgData.data, n=d.length>>2, idx=new Uint8Array(n);
+  for(let i=0;i<n;i++){
+    const r=d[i*4],g=d[i*4+1],b=d[i*4+2];
+    let best=0,bestD=1e18;
+    for(let j=0;j<256;j++){
+      const dr=r-pal[j*3],dg=g-pal[j*3+1],db=b-pal[j*3+2];
+      const dist=dr*dr+dg*dg+db*db;
+      if(dist<bestD){bestD=dist;best=j;if(!dist)break;}
+    }
+    idx[i]=best;
+  }
+  return idx;
+}
+
+function lzwCompress(data, minCS){
+  const clear=1<<minCS, eoi=clear+1;
+  let cs=minCS+1, next=eoi+1;
+  const tbl=new Map();
+  const out=[], bits=new Array(32).fill(0);
+  let buf=0,bLen=0;
+  const emit=code=>{
+    buf|=code<<bLen; bLen+=cs;
+    while(bLen>=8){ out.push(buf&0xff); buf>>=8; bLen-=8; }
+  };
+  const reset=()=>{ tbl.clear(); cs=minCS+1; next=eoi+1; };
+  emit(clear);
+  let pre=data[0];
+  for(let i=1;i<data.length;i++){
+    const c=data[i], key=(pre<<12)|c;
+    if(tbl.has(key)){
+      pre=tbl.get(key);
+    } else {
+      emit(pre);
+      if(next<4096){
+        tbl.set(key,next++);
+        if(next>(1<<cs)&&cs<12) cs++;
+      } else { emit(clear); reset(); }
+      pre=c;
+    }
+  }
+  emit(pre); emit(eoi);
+  if(bLen>0) out.push(buf&0xff);
+  return out;
+}
+
+// ── Save Bank render & CRUD ────────────────────────────────────────────────────
+function saveSnapshot(){
+  const svgEl  = $('svg');
+  const svgStr = new XMLSerializer().serializeToString(svgEl);
+  const state  = captureState();
+  const uid    = ++snapCount;
+  // Rewrite all id= and url(#...) references to be unique per snapshot,
+  // so that inline SVG thumbnails don't share filter/clip ids with each other
+  // or with the live SVG.
+  const ids = [];
+  svgStr.replace(/\bid="([^"]+)"/g, (_,id) => ids.push(id));
+  let uniqueSvg = svgStr;
+  ids.forEach(id => {
+    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    uniqueSvg = uniqueSvg
+      .replace(new RegExp(`id="${escaped}"`, 'g'),       `id="s${uid}_${id}"`)
+      .replace(new RegExp(`url\\(#${escaped}\\)`, 'g'),  `url(#s${uid}_${id})`)
+      .replace(new RegExp(`xlink:href="#${escaped}"`, 'g'), `xlink:href="#s${uid}_${id}"`);
+  });
+  snapshots.push({id:uid, svgStr:uniqueSvg, state, selected:false});
+  renderBank();
+}
+
+function blendSnapshots(idA, idB, insertIdx){
+  const sA = snapshots.find(s=>s.id===idA);
+  const sB = snapshots.find(s=>s.id===idB);
+  if(!sA || !sB) return;
+  // Lerp all numeric values 50/50; for booleans use left snap's value
+  const blended = {};
+  const allKeys = new Set([...Object.keys(sA.state), ...Object.keys(sB.state)]);
+  allKeys.forEach(k=>{
+    const a = sA.state[k], b = sB.state[k];
+    if(typeof a === 'number' && typeof b === 'number'){
+      blended[k] = (a + b) / 2;
+    } else {
+      blended[k] = a !== undefined ? a : b;
+    }
+  });
+  // Apply blended state to canvas and save as new snapshot
+  applyState(blended);
+  redraw();
+  // Capture the now-rendered SVG
+  const svgEl  = $('svg');
+  const svgStr = new XMLSerializer().serializeToString(svgEl);
+  const uid    = ++snapCount;
+  const ids = [];
+  svgStr.replace(/\bid="([^"]+)"/g, (_,id) => ids.push(id));
+  let uniqueSvg = svgStr;
+  ids.forEach(id => {
+    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    uniqueSvg = uniqueSvg
+      .replace(new RegExp(`id="${escaped}"`, 'g'),       `id="s${uid}_${id}"`)
+      .replace(new RegExp(`url\\(#${escaped}\\)`, 'g'),  `url(#s${uid}_${id})`)
+      .replace(new RegExp(`xlink:href="#${escaped}"`, 'g'), `xlink:href="#s${uid}_${id}"`);
+  });
+  snapshots.splice(insertIdx, 0, {id:uid, svgStr:uniqueSvg, state:blended, selected:false});
+  pushUndo();
+  renderBank();
+}
+
+function deleteSnapshot(id){
+  snapshots = snapshots.filter(s=>s.id!==id);
+  renderBank();
+}
+
+function deleteSelected(){
+  if(!snapshots.some(s=>s.selected)) return;
+  snapshots = snapshots.filter(s=>!s.selected);
+  renderBank();
+}
+
+function toggleSelect(id){
+  const s = snapshots.find(s=>s.id===id);
+  if(s) s.selected = !s.selected;
+  renderBank();
+}
+
+function selectAll(){
+  const allSelected = snapshots.every(s=>s.selected);
+  snapshots.forEach(s=>s.selected = !allSelected);
+  renderBank();
+}
+
+function clearBank(){
+  stopPreview();
+  snapshots = [];
+  renderBank();
+}
+
+let dragSrcId = null;
+let dropTargetId = null;
+let dropBefore = true;
+
+function showInsertLine(refDiv, before){
+  const line = $('bank-insert-line');
+  const rect = refDiv.getBoundingClientRect();
+  const x    = before ? rect.left - 4 : rect.right + 2;
+  line.style.display = 'block';
+  line.style.left    = x + 'px';
+  line.style.top     = (rect.top - 4) + 'px';
+  line.style.height  = (rect.height + 8) + 'px';
+}
+
+function hideInsertLine(){
+  $('bank-insert-line').style.display = 'none';
+}
+
+function renderBank(){
+  const grid  = $('bank-grid');
+  const empty = $('bank-empty');
+  grid.innerHTML = '';
+
+  const anySelected   = snapshots.some(s=>s.selected);
+  const enoughForAnim = snapshots.filter(s=>s.selected).length >= 2;
+
+  $('bank-export-svg').disabled = !anySelected;
+  $('bank-export-png').disabled = !anySelected;
+  $('anim-gif-btn').disabled    = !enoughForAnim;
+  $('anim-preview-btn').disabled= !enoughForAnim && !previewRunning;
+  empty.style.display = snapshots.length ? 'none' : 'block';
+  // Blend gaps are disabled while any snap is selected
+  grid.classList.toggle('blend-disabled', anySelected);
+
+  snapshots.forEach((snap, idx)=>{
+    // Insert blend gap before each snap (except the first)
+    if(idx > 0){
+      const prevSnap = snapshots[idx - 1];
+      const gap = document.createElement('div');
+      gap.className = 'snap-gap';
+      gap.title = 'Blend these two snapshots';
+      const lbl = document.createElement('div');
+      lbl.className = 'snap-gap-lbl';
+      'blend'.split('').forEach(ch => {
+        const s = document.createElement('span');
+        s.textContent = ch;
+        lbl.appendChild(s);
+      });
+      gap.appendChild(lbl);
+      gap.onclick = e=>{ e.stopPropagation(); blendSnapshots(prevSnap.id, snap.id, idx); };
+      grid.appendChild(gap);
+    }
+
+    const div = document.createElement('div');
+    div.className = 'snap' + (snap.selected ? ' sel' : '');
+    div.dataset.snapId = snap.id;
+    div.draggable = true;
+    div.title = 'Click to select · Double-click to recall · Drag to reorder';
+
+    div.onclick = ()=>toggleSelect(snap.id);
+    div.ondblclick = e=>{
+      e.stopPropagation();
+      applyState(snap.state);
+      redraw();
+      div.classList.remove('snap-recalled');
+      void div.offsetWidth;
+      div.classList.add('snap-recalled');
+    };
+
+    div.addEventListener('dragstart', e=>{
+      dragSrcId = snap.id;
+      setTimeout(()=>div.classList.add('dragging'), 0);
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    div.addEventListener('dragend', ()=>{
+      div.classList.remove('dragging');
+      hideInsertLine();
+    });
+    div.addEventListener('dragover', e=>{
+      e.preventDefault();
+      if(dragSrcId === snap.id) return;
+      e.dataTransfer.dropEffect = 'move';
+      const rect   = div.getBoundingClientRect();
+      const before = e.clientX < rect.left + rect.width / 2;
+      dropTargetId = snap.id;
+      dropBefore   = before;
+      showInsertLine(div, before);
+    });
+    div.addEventListener('dragleave', e=>{
+      // only hide if leaving to outside the grid entirely
+      if(!e.relatedTarget || !e.relatedTarget.closest('#bank-grid')){
+        hideInsertLine();
+      }
+    });
+    div.addEventListener('drop', e=>{
+      e.preventDefault();
+      hideInsertLine();
+      if(dragSrcId === snap.id) return;
+      const srcIdx  = snapshots.findIndex(s=>s.id===dragSrcId);
+      const destIdx = snapshots.findIndex(s=>s.id===snap.id);
+      if(srcIdx < 0 || destIdx < 0) return;
+      const [moved] = snapshots.splice(srcIdx, 1);
+      // Recalculate destIdx after removal
+      const newDest = snapshots.findIndex(s=>s.id===snap.id);
+      const insertAt = dropBefore ? newDest : newDest + 1;
+      snapshots.splice(insertAt, 0, moved);
+      renderBank();
+    });
+
+    const parser = new DOMParser();
+    const isNiteSnap = isNiteNow();
+
+    if(isNiteSnap){
+      const wrap = document.createElement('div');
+      wrap.className = 'snap-nite';
+      wrap.style.cssText = 'position:absolute;inset:0';
+
+      // Base layer: render SVG, composite over black, remap to #111111/#181818
+      const baseCanvas = document.createElement('canvas');
+      baseCanvas.width = 72; baseCanvas.height = 72;
+      baseCanvas.classList.add('snap-base');
+      baseCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border-radius:3px';
+      wrap.appendChild(baseCanvas);
+      // Swap saved planet's exact hex colors → thera's colors so threshold is consistent
+      const THERA = NITE_SCHEMES['thera'];
+      const COLOR_MAP = {
+        '#e4dcc0': THERA.bg, '#b0a888': THERA.fg,  // moon
+        '#b84820': THERA.bg, '#7a5030': THERA.fg,  // nuo
+        '#c45880': THERA.bg, '#7a4030': THERA.fg,  // erogene
+        '#1a9488': THERA.bg, '#0e5c6e': THERA.fg,  // vivi
+      };
+      let baseSvg = snap.svgStr;
+      Object.entries(COLOR_MAP).forEach(([from, to])=>{
+        baseSvg = baseSvg.split(from).join(to);        // fast case-exact replace
+        baseSvg = baseSvg.split(from.toUpperCase()).join(to);
+      });
+      const svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(baseSvg);
+      const img = new Image();
+      img.onload = ()=>{
+        const ctx = baseCanvas.getContext('2d');
+        // Black background first so alpha composites correctly
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, 72, 72);
+        ctx.drawImage(img, 0, 0, 72, 72);
+        const id = ctx.getImageData(0, 0, 72, 72);
+        const d = id.data;
+        for(let i = 0; i < d.length; i += 4){
+          // Composite alpha over black, then threshold luminance
+          const a = d[i+3] / 255;
+          const r = d[i]*a, g = d[i+1]*a, b = d[i+2]*a;
+          const lum = 0.299*r + 0.587*g + 0.114*b;
+          const v = lum > 60 ? 0x18 : 0x11;
+          d[i]=v; d[i+1]=v; d[i+2]=v; d[i+3]=255;
+        }
+        ctx.putImageData(id, 0, 0);
+      };
+      img.onerror = ()=>{ /* leave canvas dark on error */ };
+      img.src = svgDataUrl;
+
+      // Color layer: true saved colors, revealed on hover/select
+      const docB = parser.parseFromString(snap.svgStr, 'image/svg+xml');
+      const thumbB = docB.documentElement;
+      thumbB.setAttribute('width','100%'); thumbB.setAttribute('height','100%');
+      thumbB.classList.add('snap-color');
+      wrap.appendChild(thumbB);
+
+      div.appendChild(wrap);
+    } else {
+      const doc    = parser.parseFromString(snap.svgStr, 'image/svg+xml');
+      const thumb  = doc.documentElement;
+      thumb.setAttribute('width','100%'); thumb.setAttribute('height','100%');
+      div.appendChild(thumb);
+    }
+
+    const dot = document.createElement('div');
+    dot.className = 'snap-sel-dot';
+    div.appendChild(dot);
+
+    const del = document.createElement('button');
+    del.className = 'snap-del';
+    del.textContent = '✕';
+    del.onclick = e=>{ e.stopPropagation(); deleteSnapshot(snap.id); };
+    div.appendChild(del);
+
+    grid.appendChild(div);
+  });
+}
+
+function exportSelected(fmt){
+  const sel = snapshots.filter(s=>s.selected);
+  sel.forEach((snap,i)=>{
+    setTimeout(()=>{
+      if(fmt==='svg'){
+        const a=document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([snap.svgStr],{type:'image/svg+xml'}));
+        a.download = `sun-dog-toy${exportSuffix()}-${snap.id}.svg`; a.click();
+      } else {
+        const url=URL.createObjectURL(new Blob([snap.svgStr],{type:'image/svg+xml'}));
+        const img=new Image();
+        img.onload=()=>{
+          const c=document.createElement('canvas'); c.width=exportSize; c.height=exportSize;
+          const ctx=c.getContext('2d');
+          if(currentMode!=='tr'){ ctx.fillStyle=bgColor; ctx.fillRect(0,0,exportSize,exportSize); }
+          ctx.drawImage(img,0,0,exportSize,exportSize);
+          URL.revokeObjectURL(url);
+          const a=document.createElement('a');
+          a.href=c.toDataURL('image/png'); a.download=`sun-dog-toy${exportSuffix()}-${snap.id}.png`; a.click();
+        };
+        img.src=url;
+      }
+    }, i*150);
+  });
+}
+
+toggleBg('nearwhite');
+Object.keys(XY_PADS).forEach(xyUpdateDot);
+xyTogglePad('xy-bt');
+srSyncAll();
+// Run once after layout settles so canvas dimensions are known
+requestAnimationFrame(()=>requestAnimationFrame(()=>{ updateSzAvailability(); if(autoSzOn){ applyAutoSz(); redraw(); } }));
+
+// XY pad → secondary slider mapping (scroll wheel over pad nudges these)
+const XY_PAD_SCROLL = {
+  'xy-oh':  'v-oh-fo',   // fill opacity (outer halo)
+  'xy-ih':  'v-ih-fo',   // fill opacity (inner halo)
+  'xy-ph':  'v-ph-ct',   // parhelia count
+  'xy-sb':  'v-sb-sp',   // spikes
+  'xy-dc':  'v-dc-ds',   // diamond size
+  'xy-arc': 'v-arc-sw',  // stroke (circumzenithal arc)
+  'xy-mr':  'v-mr-sp',   // spread (mysterious rings)
+  'xy-hl':  'v-pc-dash', // dash gap
+};
+
+// Scroll wheel nudges sliders when hovered
+document.addEventListener('wheel', e=>{
+  const t = e.target;
+
+  // Check if hovering over an open XY pad — nudge the mapped secondary slider
+  const padWrap = t.closest('.xy-pad-wrap');
+  if(padWrap && XY_PAD_SCROLL[padWrap.id]){
+    e.preventDefault();
+    const sid    = XY_PAD_SCROLL[padWrap.id];
+    const slider = document.querySelector(`input[type=range][oninput*="${sid}"]`);
+    const num    = document.getElementById(sid);
+    if(!slider) return;
+    const step = parseFloat(slider.step) || 1;
+    const min  = parseFloat(slider.min);
+    const max  = parseFloat(slider.max);
+    const dir  = e.deltaY < 0 ? 1 : -1;
+    const next = Math.min(max, Math.max(min, parseFloat(slider.value) + step * dir));
+    slider.value = next;
+    if(num) num.value = next;
+    slider.dispatchEvent(new Event('input', {bubbles:true}));
+    return;
+  }
+
+}, {passive: false});
+
+// Blur any focusable element on release so keyboard shortcuts always work
+// Note: SELECTs are intentionally excluded — blurring them on pointerup closes the dropdown immediately
+document.addEventListener('pointerup', e=>{
+  const t = e.target;
+  if(t.type==='range' || t.tagName==='BUTTON' || t.type==='checkbox' || t.tagName==='LABEL') t.blur();
+  // belt-and-suspenders: blur whatever actually has focus, but never an open <select>
+  if(document.activeElement && document.activeElement !== document.body && document.activeElement.tagName !== 'SELECT') document.activeElement.blur();
+});
+
+// Space always saves a snapshot — capture phase fires before any focused element consumes it
+document.addEventListener('keydown', e=>{
+  if(e.key===' ' && e.target.tagName!=='INPUT' && e.target.tagName!=='TEXTAREA'){
+    e.preventDefault();
+    saveSnapshot();
+  }
+}, true);
+
+// Pause alive if user interacts with a slider
+document.addEventListener('pointerdown', e=>{
+  if(e.target.type==='range' && aliveRunning){
+    $('heart-btn').classList.remove('on');
+    stopAlive();
+  }
+});
+
+// ── Keyboard Shortcuts ─────────────────────────────────────────────────────────
+document.addEventListener('keydown', e=>{
+  // Don't fire when typing in an input
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT') return;
+
+  const mod = e.metaKey || e.ctrlKey;
+
+  // Undo / Redo
+  if(mod && !e.shiftKey && e.key==='z'){ e.preventDefault(); undo(); return; }
+  if(mod && (e.key==='y' || (e.shiftKey && e.key==='Z') || (e.shiftKey && e.key==='z'))){ e.preventDefault(); redo(); return; }
+  // Backspace — delete selected snapshots
+  if(e.key==='Backspace'){ e.preventDefault(); deleteSelected(); return; }
+  // A — select all / deselect all
+  if(mod && e.key==='a'){ e.preventDefault(); selectAll(); return; }
+  // Z — export SVG (selected)
+  if(mod && e.shiftKey && e.key==='S'){ e.preventDefault(); exportSelected('svg'); return; }
+  // E — export PNG (selected)  
+  if(mod && e.shiftKey && e.key==='E'){ e.preventDefault(); exportSelected('png'); return; }
+  // E — save PNG (selected snapshots, or current artwork if none selected)
+  if(!mod && e.key==='e'){
+    const anySelected = snapshots.some(s=>s.selected);
+    if(anySelected) exportSelected('png'); else exportPNG();
+    return;
+  }
+  // P — preview animation
+  if(!mod && e.key==='p'){ togglePreview(); return; }
+  // R — randomize
+  if(!mod && e.key==='r'){ randomizeShapes(); return; }
+  // D — reset defaults
+  if(!mod && e.key==='d'){ resetDefaults(); return; }
+  // T — toggle theme
+  if(!mod && e.key==='t'){ toggleTheme(); return; }
+  // ? / H — show shortcuts
+  if(e.key==='?'||(!mod&&e.key==='h')){ showShortcuts(); return; }
+});
+
+function showShortcuts(){
+  const existing = $('shortcuts-modal');
+  if(existing){ existing.remove(); return; }
+  const overlay = document.createElement('div');
+  overlay.id = 'shortcuts-modal';
+  overlay.style.cssText = `
+    position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;
+    display:flex;align-items:center;justify-content:center;
+    overflow-y:auto;padding:20px 0;
+  `;
+  overlay.onclick = ()=>overlay.remove();
+  const box = document.createElement('div');
+  box.style.cssText = `
+    background:var(--panel);border:1px solid var(--border2);border-radius:6px;
+    padding:22px 26px 20px;width:520px;max-width:calc(100vw - 40px);
+    font-family:'Space Mono',monospace;color:var(--accent);
+  `;
+  box.onclick = e=>e.stopPropagation();
+
+  const guides = [
+    {
+      icon: '◧',
+      label: 'Left panel — Geometry',
+      desc: 'Toggle and tune each atmospheric optic: sun, halos, parhelia, sun pillar, arcs, and more. XY pads give two-axis control at once; scroll the wheel over a pad to nudge a third parameter.',
+    },
+    {
+      icon: '◨',
+      label: 'Right panel — Effects',
+      desc: '<b>Blur + Threshold</b> posterises the image into luminous cut-out shapes. <b>Lens distortion</b> bends the geometry outward or in. <b>Planet texture</b> overlays a procedural surface.',
+    },
+    {
+      icon: '◑',
+      label: 'Nite mode',
+      desc: 'Click <b>T</b> or the theme button (top-right) to flip between day and deep-space. Choose from five worlds: <b>Moon</b>, <b>Thera</b>, <b>Nuo</b>, <b>Erogene</b>, and <b>Vivi</b>.',
+    },
+    {
+      icon: '◻',
+      label: 'Saves, bank & animation',
+      desc: 'Press <b>Space</b> to snapshot into the save bank. <b>Double-click</b> a thumbnail to recall it. Select 2+ thumbnails, then press <b>P</b> to preview them as a keyframe animation, or export as GIF/PNG/SVG.',
+    },
+  ];
+
+  const rows = [
+    ['Space',          'Save snapshot'],
+    ['E',              'Save PNG (or selected thumbnails)'],
+    ['⌫ Backspace',    'Delete selected snapshots'],
+    ['⌘/Ctrl + Z',    'Undo'],
+    ['⌘/Ctrl + Y',    'Redo'],
+    ['⌘/Ctrl + A',    'Select / deselect all'],
+    ['⌘/Ctrl ⇧ + S',  'Export selected SVG'],
+    ['⌘/Ctrl ⇧ + E',  'Export selected PNG'],
+    ['P',              'Preview / stop animation'],
+    ['R',              'Randomize shapes'],
+    ['D',              'Reset to defaults'],
+    ['T',              'Toggle day / nite'],
+    ['? or H',         'Show this panel'],
+  ];
+
+  box.innerHTML = `
+    <div style="font-size:9px;letter-spacing:.25em;color:var(--gold);margin-bottom:18px">OVERVIEW</div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin-bottom:22px">
+      ${guides.map(g=>`
+        <div style="display:flex;gap:9px;align-items:flex-start">
+          <span style="font-size:13px;color:var(--muted2);flex-shrink:0;line-height:1.2;margin-top:1px">${g.icon}</span>
+          <div>
+            <div style="font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:5px">${g.label}</div>
+            <div style="font-size:8px;color:var(--muted);line-height:1.75;letter-spacing:.01em">${g.desc}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div style="height:1px;background:var(--border2);margin-bottom:16px"></div>
+
+    <div style="font-size:9px;letter-spacing:.25em;color:var(--gold);margin-bottom:12px">KEYBOARD SHORTCUTS</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 18px">
+      ${rows.map(([k,v])=>`
+        <div style="display:flex;justify-content:space-between;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--border)">
+          <span style="font-size:8.5px;color:var(--muted);white-space:nowrap;padding-right:10px">${k}</span>
+          <span style="font-size:8.5px;color:var(--label);text-align:right">${v}</span>
+        </div>`).join('')}
+    </div>
+
+    <div style="font-size:7.5px;color:var(--muted2);margin-top:14px;text-align:center">click anywhere to close</div>
+  `;
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+}
+</script>
+</div><!-- /app-row -->
+</body>
+</html>
